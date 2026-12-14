@@ -29,19 +29,19 @@ export async function estadoUsuario(fd: FormData) {
 export async function crearUsuario(fd: FormData) {
   await auth.exigir("admin");
   const rol = (["espacio", "promotor", "admin"].includes(txt(fd, "rol")) ? txt(fd, "rol") : "promotor") as Rol;
-  const nombre = txt(fd, "nombre", 120), email = txt(fd, "email", 200), pin = txt(fd, "pin", 10);
+  const nombre = txt(fd, "nombre", 120), email = txt(fd, "email", 200), pin = txt(fd, "pin", 100);
   if (nombre.length < 2 || !auth.emailValido(email)) volver("/admin/usuarios", { error: "Revisa nombre y correo." });
-  const e = auth.validarPinNuevo(pin, pin);
+  const e = auth.validarClaveNueva(pin, pin);
   if (e) volver("/admin/usuarios", { error: e });
   if (await auth.buscarPorEmail(email)) volver("/admin/usuarios", { error: "Ya existe ese correo." });
   await auth.crearUsuario({ rol, nombre, email, pin, celular: txt(fd, "celular", 30) });
-  volver("/admin/usuarios", { ok: `Usuario ${email} creado. Entrégale el PIN por un canal privado.` });
+  volver("/admin/usuarios", { ok: `Usuario ${email} creado. Entrégale la contraseña por un canal privado.` });
 }
 
 export async function asignarPin(fd: FormData) {
   await auth.exigir("admin");
-  const pin = txt(fd, "pin", 10);
-  const e = auth.validarPinNuevo(pin, pin);
+  const pin = txt(fd, "pin", 100);
+  const e = auth.validarClaveNueva(pin, pin);
   if (e) volver("/admin/usuarios", { error: e });
   await auth.cambiarPin(txt(fd, "usuario_id", 40), pin);
   volver("/admin/usuarios", { ok: "PIN asignado y cuenta desbloqueada." });

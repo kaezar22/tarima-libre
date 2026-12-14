@@ -1,6 +1,6 @@
 import * as db from "@/lib/db";
 import { exigir } from "@/lib/auth";
-import { PIN_LARGO } from "@/lib/config";
+import { CLAVE_MIN } from "@/lib/config";
 import { asignarPin, crearUsuario, estadoUsuario } from "../../acciones/admin";
 import { BotonEnviar } from "@/components/BotonEnviar";
 import { Demo } from "@/components/Demo";
@@ -33,8 +33,8 @@ export default async function Usuarios({ searchParams }: { searchParams: SP }) {
               </form>
               <form action={asignarPin} className="flex gap-2">
                 <input type="hidden" name="usuario_id" value={x.usuario_id} />
-                <input name="pin" type="password" inputMode="numeric" maxLength={PIN_LARGO} placeholder="Nuevo PIN" aria-label="Nuevo PIN" required className="campo flex-1" />
-                <BotonEnviar className="btn btn-chico btn-oscuro" pendiente="…">Asignar PIN</BotonEnviar>
+                <input name="pin" type="password" minLength={CLAVE_MIN} maxLength={100} autoComplete="new-password" placeholder="Nueva contraseña" aria-label="Nueva contraseña" required className="campo flex-1" />
+                <BotonEnviar className="btn btn-chico btn-oscuro" pendiente="…">Asignar</BotonEnviar>
               </form>
             </div>
           </details>
@@ -43,11 +43,11 @@ export default async function Usuarios({ searchParams }: { searchParams: SP }) {
       <section className="px-4 pt-8">
         <form action={crearUsuario} className="tarjeta flex flex-col gap-3 p-4">
           <h2 className="titulo m-0 text-2xl">Crear usuario</h2>
-          <select name="rol" className="campo" aria-label="Rol"><option value="promotor">Promotor / artista</option><option value="espacio">Espacio</option><option value="admin">Administrador</option></select>
+          <select name="rol" className="campo" aria-label="Rol"><option value="promotor">Promotor / artista</option><option value="espacio">Productor / establecimiento</option><option value="admin">Administrador</option></select>
           <input name="nombre" placeholder="Nombre" required className="campo" aria-label="Nombre" />
           <input name="email" type="email" placeholder="Correo" required className="campo" aria-label="Correo" />
           <input name="celular" type="tel" placeholder="Celular" className="campo" aria-label="Celular" />
-          <input name="pin" type="password" inputMode="numeric" maxLength={PIN_LARGO} placeholder={`PIN inicial (${PIN_LARGO} dígitos)`} required className="campo" aria-label="PIN inicial" />
+          <input name="pin" type="password" minLength={CLAVE_MIN} maxLength={100} autoComplete="new-password" placeholder={`Contraseña inicial (mínimo ${CLAVE_MIN})`} required className="campo" aria-label="Contraseña inicial" />
           <BotonEnviar>Crear</BotonEnviar>
         </form>
       </section>

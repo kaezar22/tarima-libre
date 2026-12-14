@@ -15,6 +15,7 @@ import { Pestanas } from "@/components/Pestanas";
 import { SubirFotos } from "@/components/SubirFotos";
 import { Mensajes, type SP } from "@/components/Mensajes";
 import { Aviso } from "@/components/Aviso";
+import { fechaCorta, hoy } from "@/lib/fechas";
 import { IcoPersona, IcoPublico } from "@/components/Iconos";
 
 export const metadata = { title: "Mi espacio" };
@@ -47,9 +48,21 @@ export default async function MiEspacio({ searchParams }: { searchParams: SP }) 
 }
 
 async function Resumen({ e }: { e: Record<string, string> }) {
-  const [rep, pend] = await Promise.all([m.reputacion("espacio", e.espacio_id), m.eventosDeEspacio(e.espacio_id, ["PENDIENTE"])]);
+  const [rep, pend, conf] = await Promise.all([m.reputacion("espacio", e.espacio_id), m.eventosDeEspacio(e.espacio_id, ["PENDIENTE"]), m.eventosDeEspacio(e.espacio_id, ["ACEPTADA"])]);
+  const proximos = conf.filter((x) => x.fecha >= hoy()).reverse();
   return (
     <div className="flex flex-col gap-5">
+      {e.verificado === "SI" && <Link href="/eventos/publicar" className="btn btn-primario">Publicar un evento</Link>}
+      {proximos.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h2 className="titulo m-0 text-2xl">Próximos eventos</h2>
+          {proximos.map((x) => (
+            <Link key={x.evento_id} href={`/eventos/${x.evento_id}`} className="tarjeta flex items-center justify-between gap-3 p-4 text-tinta no-underline">
+              <span><b>{x.nombre}</b><br /><span className="text-sm text-gris">{fechaCorta(x.fecha)} · {x.promotores.length} promotor(es)</span></span><span className="text-naranja-osc">→</span>
+            </Link>
+          ))}
+        </div>
+      )}
       {pend.length > 0 && <Link href="/eventos?f=pendientes" className="rounded-2xl bg-naranja p-4 font-bold text-tinta no-underline">Tienes {pend.length} propuesta(s) por responder →</Link>}
       <Reputacion rep={rep} tipo="espacio" />
     </div>
@@ -60,7 +73,11 @@ function Datos({ e }: { e?: Record<string, string> }) {
   const sel = new Set(m.lista(e?.generos ?? ""));
   return (
     <form action={guardarEspacio} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1.5 font-semibold">Nombre del espacio<input name="nombre" required defaultValue={e?.nombre} className="campo font-normal" /></label>
+      <label className="flex flex-col gap-1.5 font-semibold">Nombre del establecimiento o productora<input name="nombre" required defaultValue={e?.nombre} className="campo font-normal" /></label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1.5 font-semibold">Representante legal<input name="representante" defaultValue={e?.representante} className="campo font-normal" /></label>
+        <label className="flex flex-col gap-1.5 font-semibold">Cédula<input name="cedula_representante" inputMode="numeric" defaultValue={e?.cedula_representante} className="campo font-normal" /></label>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1.5 font-semibold">Tipo<select name="tipo" defaultValue={e?.tipo} className="campo font-normal">{TIPOS_ESPACIO.map((t) => <option key={t}>{t}</option>)}</select></label>
         <label className="flex flex-col gap-1.5 font-semibold">Capacidad<input name="capacidad" type="number" min={1} defaultValue={e?.capacidad || 100} className="campo font-normal" /></label>
@@ -80,6 +97,7 @@ function Datos({ e }: { e?: Record<string, string> }) {
       </fieldset>
       <label className="flex flex-col gap-1.5 font-semibold">Descripción<textarea name="descripcion" rows={4} maxLength={1000} defaultValue={e?.descripcion} placeholder="Tarima, sonido, horarios, permisos…" className="campo font-normal" /></label>
       <label className="flex flex-col gap-1.5 font-semibold">Instagram<input name="instagram" defaultValue={e?.instagram} placeholder="@tuespacio" className="campo font-normal" /></label>
+      <label className="flex flex-col gap-1.5 font-semibold">Llave de pago <span className="text-sm font-normal text-gris">Donde te transferimos el dinero de las entradas (puedes cambiarla en cada evento)</span><input name="llave_pago" defaultValue={e?.llave_pago} className="campo font-normal" /></label>
       <BotonEnviar>{e ? "Guardar datos" : "Crear espacio"}</BotonEnviar>
     </form>
   );

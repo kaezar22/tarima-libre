@@ -94,3 +94,15 @@ Revisión automática: en cron-job.org crea una tarea cada 10 minutos a
 - Notificaciones por correo de propuestas nuevas.
 - Pagos de comisiones.
 - Revisar la política de datos con un abogado.
+
+## Modelo de la guía (productor → promotores → público)
+
+1. **Productor o establecimiento** crea su cuenta (`/solicitar?rol=espacio`: nombre, establecimiento, cédula del representante, contraseña). Un admin aprueba la cuenta y la marca como verificada en `/admin`.
+2. Publica el evento en `/eventos/publicar` (mínimo 15 días antes): descripción, tipo, lugar, fecha y hora, capacidad, imagen, precio, % de comisión para promotores, beneficio con código y llave de pago. Al publicar se crea un enlace de venta directa.
+3. **Promotores** ven los eventos en `/promocionar` y se inscriben hasta 10 días antes; al inscribirse reciben su código (`/qr`). El productor puede cambiar la comisión de cada promotor en la página del evento.
+4. **Público**: compra con el enlace del promotor o con el enlace directo escribiendo el código del promotor. Pago con comprobante como antes.
+5. El productor ve ventas y compradores por promotor en tiempo real; 2 h antes del evento recibe la lista final por correo (la envía `/api/revisar-correos`, el mismo cron de cada 10 minutos).
+6. **Liquidación** en `/admin/liquidacion`: 10 % para Tarima Libre, comisión al promotor sobre el precio de la entrada, el resto al productor. Enviar extractos y marcar pagado.
+
+Las cuentas nuevas usan contraseña (mínimo 8 caracteres); las antiguas siguen entrando con su PIN.
+Después de desplegar, abre `/admin` una vez para que la hoja agregue las columnas nuevas.

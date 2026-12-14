@@ -3,8 +3,11 @@ import { revalidatePath } from "next/cache";
 import * as auth from "@/lib/auth";
 import * as db from "@/lib/db";
 import * as m from "@/lib/modelo";
-import { GENEROS, type Fila } from "@/lib/config";
-import { hoy } from "@/lib/fechas";
+import {
+  COMISION_PLATAFORMA, DIAS_MIN_PUBLICAR, GENEROS, TIPOS_EVENTO, type Fila,
+} from "@/lib/config";
+import { hoy, sumarDias } from "@/lib/fechas";
+import { desdeDataUrl, subirImagen } from "@/lib/fotos";
 import { entero, txt, volver } from "./util";
 
 async function cargar(eventoId: string, u: Fila) {
@@ -93,4 +96,80 @@ export async function calificar(fd: FormData) {
   });
   revalidatePath("/", "layout");
   volver(`/eventos/${e.evento_id}`, { ok: "¡Gracias por calificar!" });
+}
+
+// ---------------------------------------------------------------------------
+// Modelo de la guía
+// ---------------------------------------------------------------------------
+/** El productor o establecimiento publica su evento (mínimo 15 días antes). */
+export async function publicar(fd: FormData) {
+  const u = await auth.exigir("espacio");
+  const esp = await m.espacioDeUsuario(u.usuario_id);
+  const ir = "/eventos/publicar";
+  if (!esp) volver("/mi-espacio?tab=datos", { error: "Primero completa los datos de tu cuenta." });
+  if (esp.verificado !== "SI") volver(ir, { error: "Tu cuenta aún no está verificada. Te avisaremos cuando puedas publicar." });
+  const nombre = txt(fd, "nombre", 120), fecha = txt(fd, "fecha", 10), hora = txt(fd, "hora", 5);
+  const descripcion = txt(fd, "descripcion", 1500), lugar = txt(fd, "lugar", 200), llave = txt(fd, "llave_pago", 120);
+  const precio = Math.max(0, entero(fd, "precio", 0));
+  const comision = Math.max(0, entero(fd, "comision", 0));
+  const capacidad = Math.max(0, entero(fd, "capacidad", 0));
+  const minimo = sumarDias(hoy(), DIAS_MIN_PUBLICAR);
+  if (nombre.length < 3) volver(ir, { error: "Ponle un nombre al evento." });
+  if (descripcion.length < 20) volver(ir, { error: "Describe el evento (mínimo 20 caracteres)." });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha < minimo) volver(ir, { error: `Los eventos se publican con al menos ${DIAS_MIN_PUBLICAR} días de anticipación (desde el ${minimo}).` });
+  if (!/^\d{2}:\d{2}$/.test(hora)) volver(ir, { error: "Escribe la hora de inicio." });
+  if (capacidad < 1) volver(ir, { error: "Escribe la capacidad del lugar." });
+  if (comision + COMISION_PLATAFORMA > 100) volver(ir, { error: "La comisión del promotor es demasiado alta." });
+  if (precio > 0 && llave.length < 5) volver(ir, { error: "Escribe la llave de pago donde recibirás el dinero de las ventas." });
+  if (fd.get("normas") !== "on") volver(ir, { error: "Debes confirmar que el evento cumple la normativa y tiene sus permisos." });
+  const buf = desdeDataUrl(txt(fd, "imagen", 4_000_000));
+  if (!buf) volver(ir, { error: "Elige la imagen promocional del evento." });
+  if (buf.length > 3 * 1024 * 1024) volver(ir, { error: "La imagen pesa demasiado." });
+  let imagen = "";
+  try {
+    imagen = (await subirImagen(buf, `eventos/${esp.espacio_id}`, esp.espacio_id)).url;
+  } catch (err) {
+    volver(ir, { error: err instanceof Error ? err.message : "No se pudo subir la imagen." });
+  }
+  const ev = await db.agregar("eventos", {
+    espacio_id: esp.espacio_id, nombre, fecha, hora, descripcion, lugar,
+    genero: GENEROS.includes(txt(fd, "genero")) ? txt(fd, "genero") : "Otro",
+    tipo_evento: TIPOS_EVENTO.includes(txt(fd, "tipo_evento")) ? txt(fd, "tipo_evento") : "Otro",
+    artistas: txt(fd, "artistas", 300), capacidad: String(capacidad), imagen,
+    precio: String(precio), comision_promotor: String(comision), beneficio_promotor: txt(fd, "beneficio", 200),
+    llave_pago: llave, estado: "ACEPTADA", origen: "productor", creado_por: u.usuario_id, asistentes_esperados: "",
+  });
+  if (llave && !esp.llave_pago) await db.actualizar("espacios", esp.espacio_id, { llave_pago: llave });
+  await m.invitacionDirecta({ ...ev, espacio: esp });
+  revalidatePath("/", "layout");
+  volver(`/eventos/${ev.evento_id}`, { ok: "¡Evento publicado! Los promotores ya pueden inscribirse." });
+}
+
+/** El promotor se inscribe a un evento publicado y recibe su código. */
+export async function inscribirse(fd: FormData) {
+  const u = await auth.exigir("promotor");
+  const prom = await m.promotorDeUsuario(u.usuario_id);
+  if (!prom) volver("/perfil", { error: "Completa tu perfil de promotor antes de inscribirte." });
+  const e = await m.evento(txt(fd, "evento_id", 40));
+  if (!e) volver("/promocionar", { error: "El evento no existe." });
+  if (e.promotores.some((p) => p.promotor_id === prom.promotor_id)) volver("/qr");
+  if (!m.inscripcionAbierta(e)) volver(`/eventos/${e.evento_id}`, { error: "Las inscripciones para este evento ya cerraron." });
+  const inv = await m.inscribir(e, prom);
+  revalidatePath("/", "layout");
+  volver(`/qr?inv=${inv.codigo}`, { ok: "¡Inscrito! Este es tu código: compártelo con tus seguidores." });
+}
+
+/** El productor ajusta la comisión que ofrece a un promotor en particular. */
+export async function cambiarComision(fd: FormData) {
+  const u = await auth.exigir("espacio", "admin");
+  const { e, esEspacio, esAdmin } = await cargar(txt(fd, "evento_id", 40), u);
+  const ir = `/eventos/${e.evento_id}`;
+  if (!(esEspacio || esAdmin) || !m.esPublicado(e)) volver(ir, { error: "No puedes cambiar comisiones en este evento." });
+  const pct = entero(fd, "comision", -1);
+  if (pct < 0 || pct + COMISION_PLATAFORMA > 100) volver(ir, { error: "Escribe un porcentaje válido." });
+  const ep = e.promotores.find((p) => p.ep_id === txt(fd, "ep_id", 40));
+  if (!ep) volver(ir, { error: "Ese promotor no está inscrito." });
+  await db.actualizar("evento_promotores", ep.ep_id, { comision: String(pct) });
+  revalidatePath("/", "layout");
+  volver(ir, { ok: `Comisión de ${ep.promotor?.nombre ?? "el promotor"}: ${pct} %.` });
 }

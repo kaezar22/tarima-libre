@@ -3,7 +3,7 @@ import * as db from "@/lib/db";
 import { configurar } from "../acciones/sesion";
 import { Mensajes, type SP } from "@/components/Mensajes";
 import { BotonEnviar } from "@/components/BotonEnviar";
-import { PIN_LARGO } from "@/lib/config";
+import { CLAVE_MIN } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +23,8 @@ export default async function Configurar({ searchParams }: { searchParams: SP })
           <label className="flex flex-col gap-1.5 font-semibold">Tu nombre<input name="nombre" required className="campo font-normal" /></label>
           <label className="flex flex-col gap-1.5 font-semibold">Tu correo<input name="email" type="email" required className="campo font-normal" /></label>
           <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1.5 font-semibold">PIN<input name="pin" type="password" inputMode="numeric" maxLength={PIN_LARGO} required className="campo font-normal" /></label>
-            <label className="flex flex-col gap-1.5 font-semibold">Repite el PIN<input name="pin2" type="password" inputMode="numeric" maxLength={PIN_LARGO} required className="campo font-normal" /></label>
+            <label className="flex flex-col gap-1.5 font-semibold">Contraseña<input name="pin" type="password" minLength={CLAVE_MIN} maxLength={100} autoComplete="new-password" required className="campo font-normal" /></label>
+            <label className="flex flex-col gap-1.5 font-semibold">Repite la contraseña<input name="pin2" type="password" minLength={CLAVE_MIN} maxLength={100} autoComplete="new-password" required className="campo font-normal" /></label>
           </div>
           <label className="flex items-center gap-3"><input type="checkbox" name="demo" defaultChecked className="h-5 w-5 accent-[#EC6A24]" />Cargar datos de prueba (5 espacios, 8 promotores, 30 eventos)</label>
           <BotonEnviar pendiente="Creando…">Crear administrador</BotonEnviar>

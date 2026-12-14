@@ -33,6 +33,7 @@ export default async function Admin({ searchParams }: { searchParams: SP }) {
         <div className="grid grid-cols-2 gap-2">
           <Link href="/admin/usuarios" className="tarjeta p-4 text-tinta no-underline"><div className="titulo text-3xl">{snap.usuarios.length}</div><div className="text-sm text-gris">usuarios{solicitudes > 0 && <b className="text-naranja-osc"> · {solicitudes} por aprobar</b>}</div></Link>
           <Link href="/eventos?f=todos" className="tarjeta p-4 text-tinta no-underline"><div className="titulo text-3xl">{snap.eventos.length}</div><div className="text-sm text-gris">eventos</div></Link>
+          <Link href="/admin/liquidacion" className="tarjeta col-span-2 p-4 text-tinta no-underline"><div className="font-bold">Liquidación mensual →</div><div className="text-sm text-gris">Pagos a productores y promotores, extractos</div></Link>
           <Link href="/admin/pagos" className={`col-span-2 rounded-2xl p-4 text-tinta no-underline ring-1 ring-linea ${porRevisar ? "bg-naranja" : "bg-papel"}`}>
             <div className="titulo text-3xl">{porRevisar}</div><div className="text-sm">comprobantes de pago por revisar · ver pagos →</div>
           </Link>
@@ -40,8 +41,8 @@ export default async function Admin({ searchParams }: { searchParams: SP }) {
       </section>
 
       <section className="flex flex-col gap-3 px-4 pt-8">
-        <h2 className="titulo m-0 text-2xl">Espacios por verificar ({pendientes.length})</h2>
-        <p className="m-0 text-sm text-gris">Márcalos como verificados solo después de visitarlos.</p>
+        <h2 className="titulo m-0 text-2xl">Productores y espacios por verificar ({pendientes.length})</h2>
+        <p className="m-0 text-sm text-gris">Verifica la cédula del representante y visita el lugar. Solo las cuentas verificadas pueden publicar eventos.</p>
         {pendientes.length === 0 && <p className="m-0 text-gris">No hay espacios pendientes.</p>}
         {pendientes.map((e) => {
           const d = usuarios.get(e.usuario_id);
@@ -51,6 +52,7 @@ export default async function Admin({ searchParams }: { searchParams: SP }) {
               <div className="flex items-center gap-2"><b className="text-lg">{e.nombre}</b><Demo si={e.demo} /></div>
               <span className="text-sm text-concreto">{e.tipo} · {e.barrio}, {e.ciudad} · cap. {e.capacidad} · {listaFotos(e.fotos).length} fotos</span>
               <span className="text-sm text-gris">{e.direccion || "Sin dirección"} · {d?.nombre} · {d?.email} · {d?.celular}</span>
+              <span className="text-sm text-gris">Representante: {e.representante || d?.nombre || "—"} · C.C. {e.cedula_representante || "—"} · Llave: {e.llave_pago || "—"} · Estado de la cuenta: {d?.estado}</span>
               <textarea name="notas" rows={2} defaultValue={e.notas_verificacion} placeholder="Notas de la visita (solo admin)" className="campo" />
               <div className="flex gap-2">
                 <BotonEnviar name="accion" value="verificar" className="btn btn-primario flex-1">Marcar verificado</BotonEnviar>

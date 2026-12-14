@@ -2,9 +2,9 @@ import Link from "next/link";
 import { solicitar } from "../acciones/sesion";
 import { Mensajes, type SP } from "@/components/Mensajes";
 import { BotonEnviar } from "@/components/BotonEnviar";
-import { PIN_LARGO } from "@/lib/config";
+import { CLAVE_MIN } from "@/lib/config";
 
-export const metadata = { title: "Solicitar acceso" };
+export const metadata = { title: "Crear cuenta" };
 
 export default async function Solicitar({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
@@ -13,36 +13,48 @@ export default async function Solicitar({ searchParams }: { searchParams: SP }) 
     <>
       <Mensajes sp={sp} />
       <section className="flex flex-col gap-4 px-5 pt-8">
-        <h1 className="titulo m-0 text-4xl">Solicitar acceso</h1>
-        <p className="m-0 text-concreto">Estamos en beta cerrado: revisamos cada solicitud y visitamos los espacios antes de publicarlos.</p>
+        <h1 className="titulo m-0 text-4xl">Crea tu cuenta</h1>
+        <nav aria-label="Tipo de cuenta" className="grid grid-cols-2 gap-2">
+          {([["promotor", "Promotor o artista"], ["espacio", "Productor o establecimiento"]] as const).map(([v, t]) => (
+            <Link key={v} href={`/solicitar?rol=${v}`} aria-current={rol === v ? "page" : undefined}
+              className={`flex min-h-12 items-center justify-center rounded-xl border-[1.5px] px-3 text-center text-[15px] font-semibold no-underline ${rol === v ? "border-tinta bg-naranja-suave text-tinta" : "border-linea bg-papel text-concreto"}`}>{t}</Link>
+          ))}
+        </nav>
+        <p className="m-0 text-concreto">{rol === "espacio"
+          ? "Publica tus eventos, recibe promotores que los difunden y vende las entradas con Tarima Libre. Revisamos cada cuenta antes de activarla."
+          : "Inscríbete a eventos, comparte tu código y gana una comisión por cada entrada vendida. Revisamos cada cuenta antes de activarla."}</p>
         {!sp.ok && (
           <form action={solicitar} className="flex flex-col gap-4">
-            <fieldset className="m-0 grid grid-cols-2 gap-2 border-0 p-0">
-              <legend className="pb-1.5 font-semibold">Soy…</legend>
-              {[["promotor", "Promotor o artista"], ["espacio", "Espacio (bar, club…)"]].map(([v, t]) => (
-                <label key={v} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] border-linea bg-papel px-3 has-[:checked]:border-tinta has-[:checked]:bg-naranja-suave">
-                  <input type="radio" name="rol" value={v} defaultChecked={rol === v} className="accent-[#EC6A24]" />{t}
-                </label>
-              ))}
-            </fieldset>
-            <label className="flex flex-col gap-1.5 font-semibold">Nombre (tuyo, de tu productora o del espacio)
-              <input name="nombre" required defaultValue={sp.nombre} className="campo font-normal" /></label>
+            <input type="hidden" name="rol" value={rol} />
+            <label className="flex flex-col gap-1.5 font-semibold">Nombre completo
+              <input name="nombre" required autoComplete="name" defaultValue={sp.nombre} className="campo font-normal" /></label>
+            {rol === "espacio" && (
+              <>
+                <label className="flex flex-col gap-1.5 font-semibold">Nombre del establecimiento o productora
+                  <input name="establecimiento" required defaultValue={sp.establecimiento} className="campo font-normal" /></label>
+                <label className="flex flex-col gap-1.5 font-semibold">Cédula del representante legal
+                  <input name="cedula" required inputMode="numeric" minLength={5} maxLength={20} defaultValue={sp.cedula} className="campo font-normal" /></label>
+                <label className="flex items-center gap-3 text-[15px]">
+                  <input type="checkbox" name="sin_local" defaultChecked={sp.sin_local === "on"} className="h-5 w-5 accent-[#EC6A24]" />Soy productor de eventos y no tengo local propio</label>
+              </>
+            )}
             <label className="flex flex-col gap-1.5 font-semibold">Correo
-              <input name="email" type="email" required defaultValue={sp.email} className="campo font-normal" /></label>
+              <input name="email" type="email" required autoComplete="email" defaultValue={sp.email} className="campo font-normal" /></label>
             <label className="flex flex-col gap-1.5 font-semibold">Celular
-              <input name="celular" type="tel" defaultValue={sp.celular} className="campo font-normal" /></label>
+              <input name="celular" type="tel" autoComplete="tel" defaultValue={sp.celular} className="campo font-normal" /></label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="flex flex-col gap-1.5 font-semibold">Crea un PIN
-                <input name="pin" type="password" inputMode="numeric" maxLength={PIN_LARGO} required className="campo font-normal tracking-[.3em]" /></label>
-              <label className="flex flex-col gap-1.5 font-semibold">Repítelo
-                <input name="pin2" type="password" inputMode="numeric" maxLength={PIN_LARGO} required className="campo font-normal tracking-[.3em]" /></label>
+              <label className="flex flex-col gap-1.5 font-semibold">Contraseña
+                <input name="pin" type="password" minLength={CLAVE_MIN} maxLength={100} autoComplete="new-password" required className="campo font-normal" /></label>
+              <label className="flex flex-col gap-1.5 font-semibold">Repítela
+                <input name="pin2" type="password" minLength={CLAVE_MIN} maxLength={100} autoComplete="new-password" required className="campo font-normal" /></label>
             </div>
-            <p className="-mt-2 m-0 text-sm text-gris">{PIN_LARGO} dígitos. Evita 123456 o números repetidos.</p>
+            <p className="-mt-2 m-0 text-sm text-gris">Mínimo {CLAVE_MIN} caracteres. Mezcla letras y números.</p>
+            {rol === "espacio" && <p className="m-0 text-sm text-gris">Después de aprobar tu cuenta completas las fotos del lugar, la descripción y tu llave de pago.</p>}
             <label className="flex items-start gap-3 text-[15px]">
               <input type="checkbox" name="acepta" required className="mt-1 h-5 w-5 accent-[#EC6A24]" />
               <span>Acepto la <Link href="/privacidad" target="_blank">política de tratamiento de datos personales</Link>.</span>
             </label>
-            <BotonEnviar pendiente="Enviando…">Enviar solicitud</BotonEnviar>
+            <BotonEnviar pendiente="Enviando…">Crear cuenta</BotonEnviar>
           </form>
         )}
         {sp.ok && <Link href="/" className="btn btn-borde self-start">Volver al inicio</Link>}

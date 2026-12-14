@@ -1,11 +1,11 @@
-// Login con correo + PIN y sesión en cookie firmada (solo servidor).
+// Login con correo + contraseña (las cuentas antiguas entran con su PIN) y sesión en cookie firmada.
 // El hash es compatible con el beta en Streamlit (PBKDF2-SHA256, 200.000 iteraciones).
 import "server-only";
 import crypto from "crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import * as db from "./db";
-import { PIN_BLOQUEO_MINUTOS, PIN_LARGO, PIN_MAX_INTENTOS, type Fila, type Rol } from "./config";
+import { CLAVE_MIN, PIN_BLOQUEO_MINUTOS, PIN_LARGO, PIN_MAX_INTENTOS, type Fila, type Rol } from "./config";
 import { ahora } from "./fechas";
 
 const ITER = 200_000;
@@ -26,12 +26,20 @@ export function pinDebil(pin: string) {
 }
 export const emailValido = (e: string) => /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test((e || "").trim());
 
-export function validarPinNuevo(pin: string, pin2: string): string | null {
-  if (!pinValido(pin)) return `El PIN debe tener exactamente ${PIN_LARGO} dígitos.`;
-  if (pinDebil(pin)) return "Ese PIN es muy fácil de adivinar. Evita 123456, 000000 y similares.";
-  if (pin !== pin2) return "Los dos PIN no coinciden.";
+const DEBILES = ["12345678", "123456789", "1234567890", "password", "contraseña", "contrasena", "qwertyui", "tarimalibre", "11111111", "abcdefgh"];
+
+/** Contraseña nueva: mínimo CLAVE_MIN caracteres y no trivial. */
+export function validarClaveNueva(clave: string, clave2: string): string | null {
+  if ((clave || "").length < CLAVE_MIN) return `La contraseña debe tener al menos ${CLAVE_MIN} caracteres.`;
+  if (clave.length > 100) return "La contraseña es demasiado larga.";
+  if (new Set(clave).size <= 2 || DEBILES.includes(clave.toLowerCase()) || (/^\d+$/.test(clave) && pinDebil(clave)))
+    return "Esa contraseña es muy fácil de adivinar. Mezcla letras y números.";
+  if (clave !== clave2) return "Las dos contraseñas no coinciden.";
   return null;
 }
+/** Compatibilidad: antes se pedía PIN; ahora todo pasa por contraseña. */
+export const validarPinNuevo = validarClaveNueva;
+void PIN_LARGO;
 
 export async function buscarPorEmail(email: string, fresco = true) {
   const e = (email || "").trim().toLowerCase();

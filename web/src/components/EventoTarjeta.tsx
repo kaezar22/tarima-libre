@@ -15,7 +15,8 @@ export function EventoTarjeta({ e, mostrarEspacio = true }: { e: EventoCompleto;
       <span className="text-[17px] font-bold leading-tight">{e.nombre}</span>
       <div className="text-[13px] leading-relaxed text-concreto">
         {mostrarEspacio && e.espacio && <div><b>Espacio:</b> {e.espacio.nombre}</div>}
-        <div><b>Promotores:</b> {e.promotores.map((p) => `${p.promotor?.nombre ?? "?"}${realizado ? ` (${p.asistentes_reales || 0})` : ""}`).join(" · ")}</div>
+        <div><b>Promotores:</b> {e.promotores.length === 0 ? "aún ninguno" : e.promotores.map((p) => `${p.promotor?.nombre ?? "?"}${realizado ? ` (${p.asistentes_reales || 0})` : ""}`).join(" · ")}</div>
+        {e.origen === "productor" && Number(e.precio) > 0 && <div><b>Entrada:</b> ${Number(e.precio).toLocaleString("es-CO")} · comisión {e.comision_promotor || 0}%</div>}
         {e.artistasLista.length > 0 && <div><b>Artistas:</b> {e.artistasLista.join(", ")}</div>}
       </div>
       {realizado && (

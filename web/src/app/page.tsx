@@ -20,26 +20,26 @@ export default async function Inicio() {
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-tinta/10 via-tinta/55 to-tinta/95" />
         <div className="flex flex-col gap-5">
           <Image src="/brand/logo-mark.png" alt="" width={84} height={71} priority />
-          <h1 className="titulo m-0 text-[46px] text-crema">Tu próximo toque empieza con la tarima correcta</h1>
+          <h1 className="titulo m-0 text-[46px] text-crema">Llena tu evento con promotores que venden</h1>
           <p className="m-0 text-[17px] leading-relaxed text-[#E4E0D6]">
-            Promotores y artistas encuentran bares, clubs y restaurantes con beneficios claros. Los espacios llenan sus noches con promotores que cumplen.
+            Productores y establecimientos publican sus eventos. Promotores y artistas se inscriben, comparten su código y ganan una comisión por cada entrada vendida.
           </p>
           {!u && (
             <div className="flex flex-col gap-3 pt-1 sm:flex-row">
               <Link href="/solicitar?rol=promotor" className="btn btn-primario">Soy promotor o artista</Link>
-              <Link href="/solicitar?rol=espacio" className="btn border-[1.5px] border-crema text-crema">Tengo un espacio</Link>
+              <Link href="/solicitar?rol=espacio" className="btn border-[1.5px] border-crema text-crema">Organizo eventos</Link>
             </div>
           )}
-          {u && <Link href={u.rol === "espacio" ? "/mi-espacio" : u.rol === "admin" ? "/admin" : "/espacios"} className="btn btn-primario self-start">Ir a mi panel</Link>}
+          {u && <Link href={u.rol === "espacio" ? "/mi-espacio" : u.rol === "admin" ? "/admin" : "/promocionar"} className="btn btn-primario self-start">Ir a mi panel</Link>}
         </div>
       </section>
 
       <section className="flex flex-col gap-4 px-5 pt-8">
         <h2 className="titulo m-0 text-3xl">Cómo funciona</h2>
         {[
-          ["Busca espacios verificados", "por género, capacidad y lo que ofrecen al promotor y a su público."],
-          ["Propón tu evento", "solo o con otros promotores, y cuenta tu gente en la puerta con QR Eventos."],
-          ["Califíquense mutuamente.", "Cada evento queda en el historial y suma a la reputación de ambos."],
+          ["El productor publica su evento", "con precio, comisión para promotores y beneficios, al menos 15 días antes."],
+          ["Los promotores se inscriben", "y reciben un código. Cada entrada comprada con su código queda a su nombre."],
+          ["El público compra con Tarima Libre", "y recibe un QR que se escanea en la puerta. Cada mes pagamos a productores y promotores."],
         ].map(([t, d], i) => (
           <div key={t} className="flex items-start gap-4">
             <span className="titulo flex h-10 w-10 flex-none items-center justify-center rounded-full bg-naranja text-xl">{i + 1}</span>
@@ -77,9 +77,9 @@ export default async function Inicio() {
         <Image src="/fotos/club-8.jpg" alt="" fill sizes="(max-width: 672px) 100vw, 640px" className="-z-20 object-cover" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-tinta/20 via-tinta/75 to-tinta" />
         <span className="text-xs font-bold tracking-[.12em] text-naranja">HERRAMIENTA INCLUIDA</span>
-        <h2 className="titulo m-0 text-3xl">QR Eventos: cuenta cuánta gente traes</h2>
-        <p className="m-0 text-[15px] leading-relaxed text-[#D8D3C8]">Cada seguidor recibe un QR personal. En la puerta se escanea y queda contado a tu nombre, en el historial del evento.</p>
-        <Link href={u ? "/qr" : "/solicitar?rol=promotor"} className="btn btn-primario mt-2 self-start">Crear mi invitación</Link>
+        <h2 className="titulo m-0 text-3xl">Tu código, tus ventas, tu comisión</h2>
+        <p className="m-0 text-[15px] leading-relaxed text-[#D8D3C8]">Ves en tiempo real quién compró con tu código. Cada comprador recibe un QR personal que se escanea en la puerta.</p>
+        <Link href={u ? "/promocionar" : "/solicitar?rol=promotor"} className="btn btn-primario mt-2 self-start">Ver eventos para promocionar</Link>
       </section>
       <Pie />
     </>

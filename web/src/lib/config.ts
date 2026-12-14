@@ -16,10 +16,14 @@ export const TABLAS = {
     "espacio_id", "usuario_id", "nombre", "tipo", "ciudad", "barrio", "direccion",
     "capacidad", "generos", "descripcion", "instagram", "fotos", "verificado",
     "verificado_por", "verificado_fecha", "notas_verificacion", "demo", "creado", "actualizado",
+    "representante",        // nombre completo del representante legal
+    "cedula_representante",
+    "llave_pago",           // dónde recibe el dinero de las ventas
   ],
   promotores: [
     "promotor_id", "usuario_id", "nombre", "tipo", "ciudad", "generos", "descripcion",
     "instagram", "demo", "creado", "actualizado",
+    "edad", "redes", "llave_pago", "video", "tipos_evento",
   ],
   beneficios: [
     "beneficio_id", "espacio_id", "para", "tipo", "valor", "condicion", "activo", "creado",
@@ -29,9 +33,18 @@ export const TABLAS = {
     "estado", "respuesta", "asistentes_esperados", "asistentes_reales", "creado_por",
     "demo", "creado", "actualizado",
     "precio",              // valor de la entrada en COP; vacío o 0 = registro gratis
+    // Modelo de la guía: el productor o establecimiento publica el evento
+    "origen",              // "productor" = publicado para que se inscriban promotores; vacío = propuesta de un promotor
+    "descripcion", "tipo_evento", "lugar", "capacidad", "imagen",
+    "comision_promotor",   // % del precio por entrada vendida con código de promotor (valor por defecto)
+    "beneficio_promotor",  // beneficio para quien compra con código de promotor
+    "llave_pago",          // dónde recibe el productor el dinero de este evento
+    "lista_enviada",       // fecha en que se envió la lista final de compradores
+    "liquidado",           // fecha en que Tarima Libre pagó al productor y a los promotores
   ],
   evento_promotores: [
     "ep_id", "evento_id", "promotor_id", "rol", "asistentes_prometidos", "asistentes_reales", "creado",
+    "comision",            // % acordado con este promotor (si está vacío, el del evento)
   ],
   calificaciones: [
     "calificacion_id", "evento_id", "de_tipo", "de_id", "a_tipo", "a_id", "general",
@@ -74,15 +87,21 @@ export type Fila = Record<string, any>;
 
 export type Rol = "espacio" | "promotor" | "admin";
 
+export const PRODUCTORA = "Productora (sin local propio)";
 export const TIPOS_ESPACIO = [
   "Bar", "Restaurante", "Club / discoteca", "Café", "Teatro / auditorio",
-  "Galería / espacio cultural", "Terraza", "Otro",
+  "Galería / espacio cultural", "Terraza", "Otro", PRODUCTORA,
 ];
 
 export const GENEROS = [
   "Rock", "Indie", "Metal", "Punk", "Electrónica", "Techno", "House", "Urbano / reggaetón",
   "Hip hop / rap", "Salsa", "Cumbia / tropical", "Vallenato", "Jazz", "Acústico", "Pop",
   "Stand-up / comedia", "Arte / exposiciones", "Otro",
+];
+
+export const TIPOS_EVENTO = [
+  "Concierto", "Fiesta / DJ set", "Stand-up / comedia", "Teatro", "Festival", "Exposición / arte",
+  "Taller", "Otro",
 ];
 
 export const CIUDADES = ["Bogotá", "Medellín", "Cali", "Barranquilla", "Bucaramanga", "Otra"];
@@ -131,7 +150,13 @@ export const DIMENSIONES: Record<"espacio" | "promotor", Record<string, string>>
 };
 
 export const DIAS_PUBLICAR_CALIFICACION = 14;
-export const PIN_LARGO = 6;
+export const PIN_LARGO = 6;            // PIN de las cuentas antiguas (siguen funcionando)
+export const CLAVE_MIN = 8;            // contraseña de las cuentas nuevas
+// Reglas de la guía
+export const COMISION_PLATAFORMA = 10; // % de cada entrada que retiene Tarima Libre
+export const DIAS_MIN_PUBLICAR = 15;   // el evento se publica con al menos 15 días de anticipación
+export const DIAS_CIERRE_INSCRIPCION = 10; // los promotores se inscriben hasta 10 días antes
+export const HORAS_LISTA_FINAL = 2;    // lista final de compradores al productor 2 h antes
 export const PIN_MAX_INTENTOS = 5;
 export const PIN_BLOQUEO_MINUTOS = 15;
 export const MAX_FOTOS_ESPACIO = 6;

@@ -33,15 +33,25 @@ export async function crearInvitacion(fd: FormData) {
 }
 
 export async function registrarSeguidor(fd: FormData) {
-  const codigo = txt(fd, "codigo", 12).toUpperCase();
-  const inv = await db.obtener("invitaciones", codigo);
+  let codigo = txt(fd, "codigo", 12).toUpperCase();
+  let inv = await db.obtener("invitaciones", codigo);
   const base = `/qr/${codigo}`;
   if (!inv || inv.activa !== "SI") volver(base, { error: "Esta invitación no existe o ya no está activa." });
+  // En el enlace directo del evento, el comprador puede escribir el código de su promotor
+  const codProm = txt(fd, "codigo_promotor", 12).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!inv.promotor_id && codProm) {
+    const invProm = await db.obtener("invitaciones", codProm, true);
+    if (!invProm || invProm.evento_id !== inv.evento_id || invProm.activa !== "SI" || !invProm.promotor_id) {
+      volver(`${base}?nombre=${encodeURIComponent(txt(fd, "nombre", 120))}&email=${encodeURIComponent(txt(fd, "email", 200))}&celular=${encodeURIComponent(txt(fd, "celular", 30))}&identificacion=${encodeURIComponent(txt(fd, "identificacion", 20))}`,
+        { error: "Ese código de promotor no es válido para este evento. Revísalo o déjalo vacío." });
+    }
+    inv = invProm; codigo = invProm.codigo;
+  }
   const e = await m.evento(inv.evento_id);
   if (!e || !["ACEPTADA", "PENDIENTE"].includes(e.estado)) volver(base, { error: "El registro para este evento ya cerró." });
   const nombre = txt(fd, "nombre", 120), email = txt(fd, "email", 200).toLowerCase(), celular = txt(fd, "celular", 30);
   const identificacion = txt(fd, "identificacion", 20).replace(/[^\dA-Za-z]/g, "").toUpperCase();
-  const q = `${base}?nombre=${encodeURIComponent(nombre)}&email=${encodeURIComponent(email)}&celular=${encodeURIComponent(celular)}&identificacion=${encodeURIComponent(identificacion)}`;
+  const q = `${base}?nombre=${encodeURIComponent(nombre)}&email=${encodeURIComponent(email)}&celular=${encodeURIComponent(celular)}&identificacion=${encodeURIComponent(identificacion)}${codProm ? `&codigo_promotor=${codProm}` : ""}`;
   if (nombre.length < 2) volver(q, { error: "Escribe tu nombre." });
   if (!auth.emailValido(email)) volver(q, { error: "Revisa tu correo." });
   if (celular.replace(/\D/g, "").length < 7) volver(q, { error: "Revisa tu celular." });
@@ -72,7 +82,7 @@ export async function registrarSeguidor(fd: FormData) {
   }
   const enviado = await enviarQr({
     para: email, nombre, evento: e.nombre, fecha: `${fechaLarga(e.fecha)} ${e.hora}`.trim(),
-    lugar: e.espacio ? `${e.espacio.nombre}, ${e.espacio.barrio}` : "", beneficio: inv.beneficio,
+    lugar: m.lugarDe(e), beneficio: inv.beneficio,
     png: await qrPng(QR_PREFIJO + reg.registro_id), codigo: reg.registro_id.toUpperCase(),
   });
   await db.actualizar("registros", reg.registro_id, { email_enviado: enviado });

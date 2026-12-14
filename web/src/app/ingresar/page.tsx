@@ -21,13 +21,14 @@ export default async function Ingresar({ searchParams }: { searchParams: SP }) {
           <label className="flex flex-col gap-1.5 font-semibold">Correo
             <input name="email" type="email" autoComplete="email" required defaultValue={sp.email} className="campo font-normal" />
           </label>
-          <label className="flex flex-col gap-1.5 font-semibold">PIN ({PIN_LARGO} dígitos)
-            <input name="pin" type="password" inputMode="numeric" pattern="\d*" maxLength={PIN_LARGO} autoComplete="current-password" required className="campo font-normal tracking-[.4em]" />
+          <label className="flex flex-col gap-1.5 font-semibold">Contraseña
+            <input name="pin" type="password" maxLength={100} autoComplete="current-password" required className="campo font-normal" />
+            <span className="text-sm font-normal text-gris">Si tu cuenta es de antes, entra con tu PIN de {PIN_LARGO} dígitos.</span>
           </label>
           <BotonEnviar pendiente="Verificando…">Ingresar</BotonEnviar>
         </form>
-        <p className="m-0 text-gris">¿No tienes cuenta? <Link href="/solicitar">Solicita acceso al beta</Link>.</p>
-        <p className="m-0 text-sm text-gris">¿Olvidaste tu PIN? Escríbenos a <a href="mailto:hello@tarimalibre.com">hello@tarimalibre.com</a>.</p>
+        <p className="m-0 text-gris">¿No tienes cuenta? <Link href="/solicitar">Crea tu cuenta</Link>.</p>
+        <p className="m-0 text-sm text-gris">¿Olvidaste tu contraseña? Escríbenos a <a href="mailto:hello@tarimalibre.com">hello@tarimalibre.com</a>.</p>
       </section>
     </>
   );

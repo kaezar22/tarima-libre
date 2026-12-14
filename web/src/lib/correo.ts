@@ -60,3 +60,24 @@ export async function enviarRechazo(d: { para: string; nombre: string; evento: s
 }
 
 export const enlaceRegistro = (codigo: string, registroId: string) => `${base()}/qr/${codigo}/listo?r=${registroId}`;
+
+export async function enviarListaFinal(d: { para: string; evento: string; fecha: string; grupos: { titulo: string; nombres: string[] }[]; total: number; pendientes: number }) {
+  const bloques = d.grupos.map((g) => `<h3 style="margin:16px 0 4px">${escapar(g.titulo)} (${g.nombres.length})</h3>
+    <ol style="margin:0;padding-left:20px">${g.nombres.map((n) => `<li>${escapar(n)}</li>`).join("")}</ol>`).join("");
+  return enviar(d.para, `Lista final de compradores: ${d.evento}`, `
+    <h2 style="margin:0 0 8px">Lista final · ${escapar(d.evento)}</h2>
+    <p>${escapar(d.fecha)}<br><b>${d.total}</b> entradas confirmadas${d.pendientes ? ` · ${d.pendientes} pagos aún por confirmar` : ""}.</p>
+    ${bloques || "<p>No hay entradas confirmadas.</p>"}
+    <p style="color:#666;font-size:13px">Cada comprador tiene un QR personal: escanéalo en la puerta desde tarimalibre.com/puerta.</p>`);
+}
+
+export async function enviarExtracto(d: { para: string; nombre: string; periodo: string; filas: { evento: string; detalle: string; valor: string }[]; total: string; llave: string }) {
+  return enviar(d.para, `Extracto Tarima Libre · ${d.periodo}`, `
+    <h2 style="margin:0 0 8px">Hola ${escapar(d.nombre)}, este es tu extracto</h2>
+    <p>Periodo: <b>${escapar(d.periodo)}</b></p>
+    <table style="width:100%;border-collapse:collapse;font-size:14px">
+      ${d.filas.map((f) => `<tr><td style="padding:6px 0;border-bottom:1px solid #ddd"><b>${escapar(f.evento)}</b><br><span style="color:#666">${escapar(f.detalle)}</span></td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right;white-space:nowrap">${escapar(f.valor)}</td></tr>`).join("")}
+      <tr><td style="padding:8px 0"><b>Total a transferir</b></td><td style="padding:8px 0;text-align:right"><b>${escapar(d.total)}</b></td></tr>
+    </table>
+    <p>Lo transferimos a la llave <b>${escapar(d.llave || "pendiente: regístrala en tu perfil")}</b>.</p>`);
+}

@@ -43,7 +43,11 @@ export default async function Eventos({ searchParams }: { searchParams: SP }) {
     <>
       <Mensajes sp={sp} />
       <section className="flex flex-col gap-4 px-4 pt-6">
-        <h1 className="titulo m-0 text-4xl">{titulo}</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="titulo m-0 text-4xl">{titulo}</h1>
+          {u.rol === "espacio" && <Link href="/eventos/publicar" className="btn btn-chico btn-primario">Publicar evento</Link>}
+          {u.rol === "promotor" && <Link href="/promocionar" className="btn btn-chico btn-primario">Buscar eventos</Link>}
+        </div>
         <nav aria-label="Filtrar eventos" className="flex gap-2 overflow-x-auto pb-1">
           {FILTROS.map(([k, t]) => (
             <Link key={k} href={`/eventos?f=${k}`} aria-current={f === k ? "page" : undefined}
@@ -53,7 +57,7 @@ export default async function Eventos({ searchParams }: { searchParams: SP }) {
           ))}
         </nav>
         {f === "pendientes" && <p className="m-0 text-sm text-gris">Propuestas por responder y eventos confirmados que ya pasaron y falta cerrar.</p>}
-        {visibles.length === 0 && <p className="m-0 text-gris">Nada por aquí.{u.rol === "promotor" && <> <Link href="/espacios">Busca un espacio</Link> para proponer tu próximo evento.</>}</p>}
+        {visibles.length === 0 && <p className="m-0 text-gris">Nada por aquí.{u.rol === "promotor" && <> <Link href="/promocionar">Inscríbete a un evento</Link> para empezar a vender con tu código.</>}</p>}
         {visibles.map((e) => <EventoTarjeta key={e.evento_id} e={e} mostrarEspacio={u.rol !== "espacio"} />)}
       </section>
     </>

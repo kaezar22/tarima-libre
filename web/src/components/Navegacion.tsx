@@ -5,16 +5,17 @@ import { IcoBuscar, IcoCalendario, IcoCasa, IcoEscudo, IcoMegafono, IcoPersona, 
 
 const MENUS = {
   promotor: [
-    { href: "/espacios", t: "Espacios", I: IcoBuscar },
+    { href: "/promocionar", t: "Promocionar", I: IcoMegafono },
+    { href: "/qr", t: "Mis ventas", I: IcoQr },
     { href: "/eventos", t: "Eventos", I: IcoCalendario },
-    { href: "/qr", t: "QR", I: IcoQr },
+    { href: "/espacios", t: "Espacios", I: IcoBuscar },
     { href: "/perfil", t: "Perfil", I: IcoPersona },
   ],
   espacio: [
     { href: "/mi-espacio", t: "Mi espacio", I: IcoCasa },
     { href: "/eventos", t: "Eventos", I: IcoCalendario },
-    { href: "/promotores", t: "Promotores", I: IcoMegafono },
     { href: "/puerta", t: "Puerta", I: IcoPuerta },
+    { href: "/promotores", t: "Promotores", I: IcoMegafono },
     { href: "/perfil", t: "Perfil", I: IcoPersona },
   ],
   admin: [

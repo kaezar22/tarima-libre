@@ -30,6 +30,13 @@ export default async function PerfilPromotor({ params }: { params: Promise<{ id:
         </div>
       </header>
       {p.descripcion && <p className="m-0 -mt-2 text-[16px] leading-relaxed text-concreto">{p.descripcion}</p>}
+      {(p.tipos_evento || p.redes || p.video) && (
+        <div className="-mt-2 flex flex-col gap-1.5 text-[15px]">
+          {p.tipos_evento && <span><b>Le gusta promocionar:</b> {p.tipos_evento}</span>}
+          {p.video && <a href={p.video} target="_blank" rel="noopener noreferrer">Ver video de presentación</a>}
+          {p.redes && String(p.redes).split(/\s+/).filter((x: string) => /^https?:\/\//.test(x)).map((x: string) => <a key={x} href={x} target="_blank" rel="noopener noreferrer" className="break-all">{x.replace(/^https?:\/\/(www\.)?/, "")}</a>)}
+        </div>
+      )}
       {ig ? <PerfilIg p={ig} /> : <p className="m-0 rounded-xl bg-gris-suave p-4 text-sm text-concreto">Este perfil aún no tiene análisis de Instagram.</p>}
       <section className="flex flex-col gap-3"><h2 className="titulo m-0 text-2xl">Reputación</h2><Reputacion rep={rep} tipo="promotor" /><Observaciones rep={rep} /></section>
       <section className="flex flex-col gap-3"><h2 className="titulo m-0 text-2xl">Asistencia por evento</h2><GraficaAsistencia serie={rep.serie} /></section>

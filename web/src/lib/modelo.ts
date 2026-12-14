@@ -1,8 +1,11 @@
 // Reglas del negocio sobre la capa de datos (solo servidor).
 import "server-only";
 import * as db from "./db";
-import { DIAS_PUBLICAR_CALIFICACION, TIPOS_BENEFICIO, type Fila } from "./config";
-import { diasEntre, hoy } from "./fechas";
+import {
+  COMISION_PLATAFORMA, DIAS_CIERRE_INSCRIPCION, DIAS_PUBLICAR_CALIFICACION, PRODUCTORA, TIPOS_BENEFICIO, type Fila,
+} from "./config";
+import { diasEntre, hoy, sumarDias } from "./fechas";
+import { codigoCorto } from "./qr";
 
 export type { Fila };
 export const num = (v: unknown, d = 0) => {
@@ -102,7 +105,104 @@ export async function puedeVerDetalle(u: Fila | null, e: EventoCompleto) {
   if (e.estado === "REALIZADA") return true; // promotores y espacios ven el historial completo
   if (u.rol === "espacio") return e.espacio?.usuario_id === u.usuario_id;
   const p = await promotorDeUsuario(u.usuario_id);
+  if (esPublicado(e) && e.estado === "ACEPTADA") return true; // convocatoria abierta a promotores
   return !!p && e.promotores.some((ep) => ep.promotor_id === p.promotor_id);
+}
+
+// ---------------------------------------------------------------------------
+// Modelo de la guía: el productor publica, los promotores se inscriben
+// ---------------------------------------------------------------------------
+export const esPublicado = (e: Fila) => e.origen === "productor";
+export const cierreInscripcion = (e: Fila) => sumarDias(e.fecha, -DIAS_CIERRE_INSCRIPCION);
+export const inscripcionAbierta = (e: Fila) => esPublicado(e) && e.estado === "ACEPTADA" && hoy() <= cierreInscripcion(e);
+
+/** "Casa Neón · Chapinero" o el lugar que escribió el productor. */
+export function lugarDe(e: Fila & { espacio?: Fila }) {
+  if (e.lugar) return e.lugar;
+  return e.espacio ? [e.espacio.nombre, e.espacio.barrio].filter(Boolean).join(" · ") : "";
+}
+export const capacidadDe = (e: Fila & { espacio?: Fila }) => num(e.capacidad) || num(e.espacio?.capacidad);
+/** % de comisión del promotor en este evento. */
+export const comisionDe = (e: Fila, ep?: Fila) => num(ep?.comision !== "" && ep?.comision != null ? ep.comision : e.comision_promotor);
+
+/** Eventos publicados por productores que aún reciben promotores (o que ya están a la venta). */
+export async function convocatorias() {
+  const h = hoy();
+  const evs = (await db.leer("eventos")).filter((e) => esPublicado(e) && e.estado === "ACEPTADA" && e.fecha >= h)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return completarEventos(evs);
+}
+
+async function nuevoCodigo() {
+  let c = codigoCorto();
+  while (await db.obtener("invitaciones", c, true)) c = codigoCorto();
+  return c;
+}
+
+/** Enlace de venta directa del evento (sin promotor). */
+export async function invitacionDirecta(e: Fila & { espacio?: Fila }) {
+  const ya = (await db.filtrar("invitaciones", { evento_id: e.evento_id }, true)).find((i) => !i.promotor_id);
+  if (ya) return ya;
+  return db.agregar("invitaciones", {
+    codigo: await nuevoCodigo(), evento_id: e.evento_id, promotor_id: "",
+    nombre_artista: e.espacio?.nombre ?? "Tarima Libre", beneficio: "", activa: "SI",
+  });
+}
+
+/** Inscribe al promotor en el evento y le genera su código. */
+export async function inscribir(e: Fila, prom: Fila) {
+  const eps = await db.filtrar("evento_promotores", { evento_id: e.evento_id, promotor_id: prom.promotor_id }, true);
+  if (!eps.length) {
+    await db.agregar("evento_promotores", {
+      evento_id: e.evento_id, promotor_id: prom.promotor_id, rol: "inscrito",
+      asistentes_prometidos: "", comision: e.comision_promotor || "0",
+    });
+  }
+  const inv = (await db.filtrar("invitaciones", { evento_id: e.evento_id, promotor_id: prom.promotor_id }, true))[0];
+  if (inv) return inv;
+  return db.agregar("invitaciones", {
+    codigo: await nuevoCodigo(), evento_id: e.evento_id, promotor_id: prom.promotor_id,
+    nombre_artista: prom.nombre, beneficio: e.beneficio_promotor || "", activa: "SI",
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Dinero: 10 % para Tarima Libre, comisión al promotor, el resto al productor
+// ---------------------------------------------------------------------------
+export type Liquidacion = {
+  precio: number; entradas: number; bruto: number; plataforma: number; comisiones: number; productor: number;
+  porPromotor: { promotor_id: string; nombre: string; llave: string; pct: number; entradas: number; ventas: number; comision: number; compradores: Fila[] }[];
+  directas: { entradas: number; ventas: number; compradores: Fila[] };
+};
+
+/** Reparto del dinero de las entradas pagadas de un evento. La base es el precio de la entrada
+ * (los pesos del código único no cuentan). */
+export async function liquidacion(e: EventoCompleto, fresco = false): Promise<Liquidacion> {
+  const precio = num(e.precio);
+  const regs = (await db.filtrar("registros", { evento_id: e.evento_id }, fresco)).filter((r) => r.estado_pago === "APROBADO");
+  const proms = await db.leer("promotores");
+  const porProm = new Map<string, Fila[]>();
+  const directas: Fila[] = [];
+  for (const r of regs) {
+    if (r.promotor_id) porProm.set(r.promotor_id, [...(porProm.get(r.promotor_id) ?? []), r]);
+    else directas.push(r);
+  }
+  const ids = new Set([...e.promotores.map((p) => p.promotor_id), ...porProm.keys()]);
+  const porPromotor = [...ids].map((id) => {
+    const ep = e.promotores.find((p) => p.promotor_id === id);
+    const p = ep?.promotor ?? proms.find((x) => x.promotor_id === id);
+    const compradores = porProm.get(id) ?? [];
+    const pct = esPublicado(e) ? comisionDe(e, ep) : 0;
+    const ventas = compradores.length * precio;
+    return { promotor_id: id, nombre: p?.nombre ?? "Promotor", llave: p?.llave_pago ?? "", pct, entradas: compradores.length, ventas, comision: Math.round((ventas * pct) / 100), compradores };
+  }).sort((a, b) => b.entradas - a.entradas);
+  const bruto = regs.length * precio;
+  const plataforma = Math.round((bruto * COMISION_PLATAFORMA) / 100);
+  const comisiones = porPromotor.reduce((s, p) => s + p.comision, 0);
+  return {
+    precio, entradas: regs.length, bruto, plataforma, comisiones, productor: bruto - plataforma - comisiones,
+    porPromotor, directas: { entradas: directas.length, ventas: directas.length * precio, compradores: directas },
+  };
 }
 
 export async function crearPropuesta(d: {
@@ -241,6 +341,7 @@ export async function buscarEspacios(f: {
   const res: (Fila & { beneficios: { promotor: string[]; publico: string[] }; rep: Reputacion })[] = [];
   for (const e of snap.espacios) {
     if (f.soloVerificados !== false && e.verificado !== "SI") continue;
+    if (e.tipo === PRODUCTORA) continue; // productoras sin local no se ofrecen como espacio
     if (f.ciudad && e.ciudad !== f.ciudad) continue;
     if (f.tipo && e.tipo !== f.tipo) continue;
     const cap = num(e.capacidad);

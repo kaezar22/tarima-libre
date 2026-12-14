@@ -4,7 +4,7 @@ import * as auth from "@/lib/auth";
 import * as db from "@/lib/db";
 import * as m from "@/lib/modelo";
 import { analizarTexto, MODELO } from "@/lib/deepseek";
-import { GENEROS, CIUDADES } from "@/lib/config";
+import { GENEROS, CIUDADES, TIPOS_EVENTO } from "@/lib/config";
 import { arroba, txt, volver } from "./util";
 
 export async function guardarPromotor(fd: FormData) {
@@ -14,7 +14,15 @@ export async function guardarPromotor(fd: FormData) {
   if (nombre.length < 2 || !generos.length) volver("/perfil", { error: "Escribe tu nombre y elige al menos un género." });
   const ciudad = CIUDADES.includes(txt(fd, "ciudad")) ? txt(fd, "ciudad") : "Bogotá";
   const tipo = ["promotor", "artista", "ambos"].includes(txt(fd, "tipo")) ? txt(fd, "tipo") : "promotor";
-  const datos = { nombre, tipo, ciudad, generos: generos.join(", "), descripcion: txt(fd, "descripcion", 800), instagram: arroba(txt(fd, "instagram", 80)) };
+  const edad = Math.min(99, Math.max(0, parseInt(txt(fd, "edad", 3), 10) || 0));
+  if (edad && edad < 18) volver("/perfil", { error: "Debes ser mayor de edad para ser promotor." });
+  const video = txt(fd, "video", 300);
+  const datos = {
+    nombre, tipo, ciudad, generos: generos.join(", "), descripcion: txt(fd, "descripcion", 800), instagram: arroba(txt(fd, "instagram", 80)),
+    edad: edad ? String(edad) : "", redes: txt(fd, "redes", 600), video: /^https?:\/\//.test(video) ? video : "",
+    llave_pago: txt(fd, "llave_pago", 120),
+    tipos_evento: fd.getAll("tipos_evento").map(String).filter((t) => TIPOS_EVENTO.includes(t)).join(", "),
+  };
   const p = await m.promotorDeUsuario(u.usuario_id);
   if (p) await db.actualizar("promotores", p.promotor_id, datos);
   else await db.agregar("promotores", { ...datos, usuario_id: u.usuario_id });
@@ -31,12 +39,12 @@ export async function guardarDatos(fd: FormData) {
 
 export async function cambiarPin(fd: FormData) {
   const u = await auth.exigir();
-  const { estado } = await auth.verificar(u.email, txt(fd, "actual", 10));
-  if (estado !== "OK") volver("/perfil?tab=cuenta", { error: estado === "BLOQUEADO" ? "Demasiados intentos: cuenta bloqueada temporalmente." : "El PIN actual no es correcto." });
-  const e = auth.validarPinNuevo(txt(fd, "nuevo", 10), txt(fd, "nuevo2", 10));
+  const { estado } = await auth.verificar(u.email, txt(fd, "actual", 100));
+  if (estado !== "OK") volver("/perfil?tab=cuenta", { error: estado === "BLOQUEADO" ? "Demasiados intentos: cuenta bloqueada temporalmente." : "La contraseña actual no es correcta." });
+  const e = auth.validarClaveNueva(txt(fd, "nuevo", 100), txt(fd, "nuevo2", 100));
   if (e) volver("/perfil?tab=cuenta", { error: e });
-  await auth.cambiarPin(u.usuario_id, txt(fd, "nuevo", 10));
-  volver("/perfil?tab=cuenta", { ok: "PIN actualizado." });
+  await auth.cambiarPin(u.usuario_id, txt(fd, "nuevo", 100));
+  volver("/perfil?tab=cuenta", { ok: "Contraseña actualizada." });
 }
 
 export async function analizarInstagram(fd: FormData) {

@@ -19,6 +19,8 @@ export async function guardarEspacio(fd: FormData) {
     ciudad: CIUDADES.includes(txt(fd, "ciudad")) ? txt(fd, "ciudad") : "Bogotá",
     barrio: txt(fd, "barrio", 80), direccion: txt(fd, "direccion", 160), generos: generos.join(", "),
     descripcion: txt(fd, "descripcion", 1000), instagram: arroba(txt(fd, "instagram", 80)),
+    representante: txt(fd, "representante", 120), cedula_representante: txt(fd, "cedula_representante", 20).replace(/[^\dA-Za-z]/g, ""),
+    llave_pago: txt(fd, "llave_pago", 120),
   };
   const e = await m.espacioDeUsuario(u.usuario_id);
   if (e) await db.actualizar("espacios", e.espacio_id, datos);

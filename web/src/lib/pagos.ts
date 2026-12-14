@@ -216,7 +216,7 @@ export async function aprobar(registroId: string, quien: string) {
   if (!e) return;
   const enviado = await enviarQr({
     para: r.email, nombre: r.nombre, evento: e.nombre, fecha: `${fechaLarga(e.fecha)} ${e.hora}`.trim(),
-    lugar: e.espacio ? `${e.espacio.nombre}, ${e.espacio.barrio}` : "", beneficio: inv?.beneficio ?? "",
+    lugar: m.lugarDe(e), beneficio: inv?.beneficio ?? "",
     png: await qrPng(QR_PREFIJO + r.registro_id), codigo: r.registro_id.toUpperCase(),
   });
   await db.actualizar("registros", registroId, { email_enviado: enviado });
