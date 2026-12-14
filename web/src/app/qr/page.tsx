@@ -5,6 +5,7 @@ import * as m from "@/lib/modelo";
 import { exigir } from "@/lib/auth";
 import { qrDataUrl } from "@/lib/qr";
 import { fechaCorta, hoy } from "@/lib/fechas";
+import { PAGO_VALIDO } from "@/lib/config";
 import { crearInvitacion } from "../acciones/qr";
 import { BotonEnviar } from "@/components/BotonEnviar";
 import { Copiar } from "@/components/Copiar";
@@ -56,7 +57,7 @@ export default async function Qr({ searchParams }: { searchParams: SP }) {
               <span className="font-bold">{link.replace(/^https?:\/\//, "")}</span>
               {inv.beneficio && <span className="self-stretch rounded-xl bg-gris-suave p-3 text-sm"><b>Beneficio para tu público:</b> {inv.beneficio}</span>}
               <div className="grid w-full grid-cols-3 gap-2 text-center">
-                <Dato n={mios.length} t="registrados" /><Dato n={mios.filter((r) => r.checkin === "SI").length} t="ingresaron" /><Dato n={prometidos ?? "—"} t="prometidos" />
+                <Dato n={mios.filter((r) => PAGO_VALIDO.includes(r.estado_pago ?? "")).length} t={m.num(e.precio) > 0 ? "entradas pagadas" : "registrados"} /><Dato n={mios.filter((r) => r.checkin === "SI").length} t="ingresaron" /><Dato n={prometidos ?? "—"} t="prometidos" />
               </div>
               <div className="grid w-full grid-cols-2 gap-2">
                 <a className="btn col-span-2 bg-[#25D366] text-[#0B2914] no-underline" href={`https://wa.me/?text=${encodeURIComponent(`¡Te invito a ${e.nombre}! Regístrate y recibe tu QR de entrada: ${link}`)}`} target="_blank" rel="noopener">Compartir por WhatsApp</a>

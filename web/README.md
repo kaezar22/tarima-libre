@@ -73,6 +73,21 @@ con asistentes prometidos y reales. Los reales salen de los check-ins de QR Even
 | Propuestas | no | las suyas | las de su espacio | todas |
 | Directorio de promotores | no | perfiles por enlace | sí | sí |
 
+## Venta de entradas (pagos)
+
+1. El espacio pone el **precio** en el detalle del evento (0 = registro gratis).
+2. El comprador se registra con nombre, correo, celular e **identificación** y recibe un **monto único**
+   (precio + 1 a 999 pesos) y la llave de pago (`PAGO_LLAVE`).
+3. Envía el comprobante a **pagos@tarimalibre.com** con su identificación en el asunto, o lo sube en la página.
+4. La app lee los correos dirigidos a pagos@ en el Gmail al que Porkbun los reenvía (IMAP con la contraseña
+   de aplicación de SMTP), empareja por identificación, correo o monto, y DeepSeek lee el comprobante.
+5. En **Admin → Pagos**: "Revisar correos ahora", "Aprobar listos" (sin avisos de la IA), aprobar o rechazar
+   uno a uno, asignar correos sin coincidencia y conciliar con el CSV de movimientos del banco.
+6. Al aprobar se envía el QR. La puerta rechaza entradas sin pago aprobado.
+
+Revisión automática: en cron-job.org crea una tarea cada 10 minutos a
+`https://tarimalibre.com/api/revisar-correos?clave=<CRON_SECRET>`.
+
 ## Pendiente
 
 - Conectar Instagram con la app de Meta (hoy: el usuario pega bio y captions).

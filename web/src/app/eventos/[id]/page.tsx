@@ -8,6 +8,7 @@ import { usuarioActual } from "@/lib/auth";
 import { DIMENSIONES, ESTADOS_EVENTO, type Fila } from "@/lib/config";
 import { fechaCorta, fechaLarga, hoy } from "@/lib/fechas";
 import { calificar, cancelar, realizar, responder } from "../../acciones/eventos";
+import { cambiarPrecio } from "../../acciones/pagos";
 import { BotonEnviar } from "@/components/BotonEnviar";
 import { Demo } from "@/components/Demo";
 import { Mensajes, type SP } from "@/components/Mensajes";
@@ -39,6 +40,10 @@ export default async function DetalleEvento({ params, searchParams }: { params: 
   const yo = u?.rol === "promotor" ? await m.promotorDeUsuario(u.usuario_id) : undefined;
   const miEp = yo ? e.promotores.find((p) => p.promotor_id === yo.promotor_id) : undefined;
   const realizado = e.estado === "REALIZADA";
+  const precio = m.num(e.precio);
+  const regsEv = await db.filtrar("registros", { evento_id: e.evento_id });
+  const pagados = regsEv.filter((r) => r.estado_pago === "APROBADO");
+  const ventas = { pagadas: pagados.length, total: pagados.reduce((s, r) => s + m.num(r.monto), 0), pendientes: regsEv.filter((r) => ["PENDIENTE", "EN_REVISION"].includes(r.estado_pago)).length };
   const portada = listaFotos(e.espacio?.fotos ?? "")[0]?.url;
   const [bs, cals, qr] = await Promise.all([
     m.beneficiosDe(e.espacio_id),
@@ -116,6 +121,25 @@ export default async function DetalleEvento({ params, searchParams }: { params: 
           <div className="flex flex-wrap gap-2">{e.artistasLista.map((a) => <span key={a} className="rounded-full bg-papel px-4 py-2 text-[15px] ring-1 ring-linea">{a}</span>)}</div>
         </section>
       )}
+
+      <section className="flex flex-col gap-2 px-4 pt-6">
+        <h2 className="titulo m-0 text-2xl">Entrada</h2>
+        <div className="tarjeta flex flex-col gap-2 p-4 text-[15px]">
+          <div className="flex items-baseline justify-between"><span className="text-concreto">Precio</span><b className="titulo text-2xl">{precio ? m.pesos(precio) : "Gratis (registro)"}</b></div>
+          {precio > 0 && <div className="flex justify-between"><span className="text-concreto">Entradas pagadas</span><b>{ventas.pagadas} · {m.pesos(ventas.total)}</b></div>}
+          {precio > 0 && ventas.pendientes > 0 && <div className="flex justify-between"><span className="text-concreto">Pagos por confirmar</span><b>{ventas.pendientes}</b></div>}
+          {(esEspacio || esAdmin) && ["PENDIENTE", "ACEPTADA"].includes(e.estado) && (
+            <form action={cambiarPrecio} className="flex gap-2 border-t border-linea pt-3">
+              <input type="hidden" name="evento_id" value={e.evento_id} />
+              <label className="flex flex-1 items-center gap-1 rounded-xl border-[1.5px] border-linea bg-papel px-3">
+                <span className="text-gris">$</span>
+                <input name="precio" inputMode="numeric" defaultValue={precio || ""} placeholder="0 = gratis" aria-label="Precio de la entrada en pesos" className="h-11 w-full bg-transparent outline-none" />
+              </label>
+              <BotonEnviar className="btn btn-chico btn-oscuro" pendiente="…">Guardar precio</BotonEnviar>
+            </form>
+          )}
+        </div>
+      </section>
 
       <section className="flex flex-col gap-2 px-4 pt-6">
         <h2 className="titulo m-0 text-2xl">Beneficios del espacio</h2>

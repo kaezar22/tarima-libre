@@ -19,6 +19,7 @@ export default async function Admin({ searchParams }: { searchParams: SP }) {
   const snap = await db.snapshot(true);
   const usuarios = new Map(snap.usuarios.map((x) => [x.usuario_id, x]));
   const pendientes = snap.espacios.filter((e) => e.verificado !== "SI");
+  const porRevisar = snap.registros.filter((r) => r.estado_pago === "EN_REVISION").length;
   const solicitudes = snap.usuarios.filter((x) => x.estado === "PENDIENTE").length;
   let conexion = "";
   try { conexion = await db.prepararTablas(); } catch (e) { conexion = `Error: ${e instanceof Error ? e.message : e}`; }
@@ -32,6 +33,9 @@ export default async function Admin({ searchParams }: { searchParams: SP }) {
         <div className="grid grid-cols-2 gap-2">
           <Link href="/admin/usuarios" className="tarjeta p-4 text-tinta no-underline"><div className="titulo text-3xl">{snap.usuarios.length}</div><div className="text-sm text-gris">usuarios{solicitudes > 0 && <b className="text-naranja-osc"> · {solicitudes} por aprobar</b>}</div></Link>
           <Link href="/eventos?f=todos" className="tarjeta p-4 text-tinta no-underline"><div className="titulo text-3xl">{snap.eventos.length}</div><div className="text-sm text-gris">eventos</div></Link>
+          <Link href="/admin/pagos" className={`col-span-2 rounded-2xl p-4 text-tinta no-underline ring-1 ring-linea ${porRevisar ? "bg-naranja" : "bg-papel"}`}>
+            <div className="titulo text-3xl">{porRevisar}</div><div className="text-sm">comprobantes de pago por revisar · ver pagos →</div>
+          </Link>
         </div>
       </section>
 
@@ -63,6 +67,7 @@ export default async function Admin({ searchParams }: { searchParams: SP }) {
           <li>Base de datos: <b>{conexion}</b></li>
           <li>Fotos (Cloudinary): <b>{fotosConfiguradas() ? "configurado" : "sin configurar"}</b></li>
           <li>Instagram (DeepSeek): <b>{deepseekConfigurado() ? "configurado" : "sin configurar"}</b></li>
+          <li>Venta de entradas (PAGO_LLAVE): <b>{process.env.PAGO_LLAVE ? `configurado (${process.env.PAGO_LLAVE})` : "sin configurar"}</b></li>
           <li>Correo del QR (SMTP): <b>{correoConfigurado() ? "configurado" : "sin configurar: el QR solo se muestra en pantalla"}</b></li>
         </ul>
       </section>

@@ -5,6 +5,7 @@ import * as db from "@/lib/db";
 import * as m from "@/lib/modelo";
 import { fechaLarga } from "@/lib/fechas";
 import { listaFotos, sinOptimizar } from "@/lib/fotos";
+import { precioDe } from "@/lib/pagos";
 import { registrarSeguidor } from "../../acciones/qr";
 import { BotonEnviar } from "@/components/BotonEnviar";
 import { Demo } from "@/components/Demo";
@@ -25,6 +26,7 @@ export default async function Registro({ params, searchParams }: { params: Promi
   const e = await m.evento(inv.evento_id);
   if (!e) notFound();
   const portada = listaFotos(e.espacio?.fotos ?? "")[0]?.url;
+  const precio = precioDe(e);
   const abierto = inv.activa === "SI" && ["ACEPTADA", "PENDIENTE"].includes(e.estado);
   return (
     <>
@@ -38,17 +40,19 @@ export default async function Registro({ params, searchParams }: { params: Promi
       </section>
       <Mensajes sp={sp} />
       <section className="flex flex-col gap-4 px-5 pt-5">
+        {precio > 0 && <div className="flex items-baseline justify-between rounded-2xl bg-papel p-4 ring-1 ring-linea"><span className="font-semibold">Entrada</span><span className="titulo text-3xl">{m.pesos(precio)}</span></div>}
         {inv.beneficio && <div className="rounded-2xl bg-naranja-suave p-4"><span className="text-xs font-bold tracking-[.08em] text-naranja-osc">TU BENEFICIO AL REGISTRARTE</span><p className="m-0 pt-1 text-[16px] font-semibold">{inv.beneficio}</p></div>}
         {!abierto ? <p className="m-0 rounded-xl bg-gris-suave p-4">El registro para este evento ya cerró.</p> : (
           <form action={registrarSeguidor} className="flex flex-col gap-4">
             <input type="hidden" name="codigo" value={inv.codigo} />
-            <h2 className="titulo m-0 text-2xl">Regístrate y recibe tu QR</h2>
+            <h2 className="titulo m-0 text-2xl">{precio > 0 ? "Compra tu entrada" : "Regístrate y recibe tu QR"}</h2>
             <label className="flex flex-col gap-1.5 font-semibold">Nombre<input name="nombre" required defaultValue={sp.nombre} autoComplete="name" className="campo font-normal" /></label>
             <label className="flex flex-col gap-1.5 font-semibold">Correo<input name="email" type="email" required defaultValue={sp.email} autoComplete="email" className="campo font-normal" /></label>
             <label className="flex flex-col gap-1.5 font-semibold">Celular<input name="celular" type="tel" required defaultValue={sp.celular} autoComplete="tel" className="campo font-normal" /></label>
+            <label className="flex flex-col gap-1.5 font-semibold">Número de identificación<input name="identificacion" required minLength={5} maxLength={20} inputMode="numeric" defaultValue={sp.identificacion} placeholder="Cédula, CE o pasaporte" className="campo font-normal" /></label>
             <label className="flex items-start gap-3 text-[15px]"><input type="checkbox" name="acepta" required className="mt-1 h-5 w-5 accent-[#EC6A24]" />
-              <span>Acepto la <Link href="/privacidad" target="_blank">política de tratamiento de datos</Link>. El promotor y el espacio solo ven conteos, no mis datos.</span></label>
-            <BotonEnviar pendiente="Generando tu QR…">Quiero mi QR</BotonEnviar>
+              <span>Acepto la <Link href="/privacidad" target="_blank">política de tratamiento de datos</Link>. Mis datos se usan para enviarme la entrada y registrar la venta a nombre del promotor que me invitó.</span></label>
+            <BotonEnviar pendiente="Un momento…">{precio > 0 ? "Continuar al pago" : "Quiero mi QR"}</BotonEnviar>
           </form>
         )}
         <p className="m-0 text-xs text-gris">QR Eventos por Tarima Libre · tarimalibre.com</p>

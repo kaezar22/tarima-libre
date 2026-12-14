@@ -10,6 +10,7 @@ const MENSAJES: Record<string, [string, string]> = {
   YA_INGRESO: ["Este QR ya había ingresado", "bg-[#FBE3DC] text-[#9A2B0C]"],
   OTRO_EVENTO: ["Este QR es de otro evento", "bg-[#FBE3DC] text-[#9A2B0C]"],
   NO_EXISTE: ["Código no reconocido", "bg-[#FBE3DC] text-[#9A2B0C]"],
+  SIN_PAGO: ["Pago no confirmado: no puede ingresar", "bg-[#FBE3DC] text-[#9A2B0C]"],
 };
 
 export function Escaner({ eventos }: { eventos: { id: string; nombre: string }[] }) {

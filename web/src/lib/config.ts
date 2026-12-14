@@ -28,6 +28,7 @@ export const TABLAS = {
     "evento_id", "espacio_id", "nombre", "fecha", "hora", "genero", "artistas", "mensaje",
     "estado", "respuesta", "asistentes_esperados", "asistentes_reales", "creado_por",
     "demo", "creado", "actualizado",
+    "precio",              // valor de la entrada en COP; vacío o 0 = registro gratis
   ],
   evento_promotores: [
     "ep_id", "evento_id", "promotor_id", "rol", "asistentes_prometidos", "asistentes_reales", "creado",
@@ -46,6 +47,23 @@ export const TABLAS = {
   registros: [
     "registro_id", "codigo", "evento_id", "promotor_id", "nombre", "email", "celular",
     "acepta_politica", "version_politica", "checkin", "checkin_hora", "email_enviado", "creado",
+    // Pago (solo eventos con precio)
+    "monto",               // precio + código único de 3 pesos (p. ej. 30417)
+    "estado_pago",         // GRATIS / PENDIENTE / EN_REVISION / APROBADO / RECHAZADO
+    "comprobante",         // id del archivo del comprobante
+    "lectura_ia",          // JSON con lo que leyó la IA del comprobante
+    "alertas_pago",        // avisos para quien revisa (monto distinto, referencia repetida…)
+    "referencia_pago",     // referencia o número de la transacción
+    "pago_revisado_por",
+    "pago_fecha",
+    "motivo_rechazo",
+    "identificacion",      // número de documento del comprador
+    "origen_comprobante",  // web / correo
+  ],
+  // Correos que llegan a pagos@tarimalibre.com (reenviados a Gmail) ya procesados.
+  correos_pago: [
+    "correo_id", "recibido", "remitente", "asunto", "registro_id", "estado",
+    "comprobante", "lectura_ia", "detalle", "creado",
   ],
 } as const;
 
@@ -118,3 +136,13 @@ export const PIN_MAX_INTENTOS = 5;
 export const PIN_BLOQUEO_MINUTOS = 15;
 export const MAX_FOTOS_ESPACIO = 6;
 export const QR_PREFIJO = "TLQR:";
+
+export const ESTADOS_PAGO: Record<string, string> = {
+  GRATIS: "Gratis",
+  PENDIENTE: "Esperando pago",
+  EN_REVISION: "Comprobante en revisión",
+  APROBADO: "Pago aprobado",
+  RECHAZADO: "Pago rechazado",
+};
+/** Estados con los que la entrada es válida en la puerta. */
+export const PAGO_VALIDO = ["GRATIS", "APROBADO", ""];

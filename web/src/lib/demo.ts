@@ -187,6 +187,7 @@ export async function cargarDemo() {
       respuesta: ["ACEPTADA", "REALIZADA"].includes(p.estado) ? "¡Hagámoslo!" : "",
       asistentes_esperados: String(esperados), asistentes_reales: p.estado === "REALIZADA" ? String(reales) : "",
       creado_por: misEps[0].promotor_id, demo: "SI", creado: `${sumarDias(fecha, -20)} 12:00:00`,
+      precio: p.dias > 0 ? "30000" : "",
     } as Fila);
     for (const { _clave, _ratio, ...ep } of misEps) {
       eps.push(ep as Fila);

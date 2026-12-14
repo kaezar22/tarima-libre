@@ -4,7 +4,8 @@ import * as auth from "@/lib/auth";
 import * as db from "@/lib/db";
 import * as m from "@/lib/modelo";
 import { codigoCorto, qrPng } from "@/lib/qr";
-import { enviarQr } from "@/lib/correo";
+import { enlaceRegistro, enviarInstruccionesPago, enviarQr } from "@/lib/correo";
+import { cuentaPago, montoUnico, pagosConfigurados, precioDe } from "@/lib/pagos";
 import { POLITICA_VERSION, QR_PREFIJO } from "@/lib/config";
 import { fechaLarga } from "@/lib/fechas";
 import { txt, volver } from "./util";
@@ -39,18 +40,36 @@ export async function registrarSeguidor(fd: FormData) {
   const e = await m.evento(inv.evento_id);
   if (!e || !["ACEPTADA", "PENDIENTE"].includes(e.estado)) volver(base, { error: "El registro para este evento ya cerró." });
   const nombre = txt(fd, "nombre", 120), email = txt(fd, "email", 200).toLowerCase(), celular = txt(fd, "celular", 30);
-  const q = `${base}?nombre=${encodeURIComponent(nombre)}&email=${encodeURIComponent(email)}&celular=${encodeURIComponent(celular)}`;
+  const identificacion = txt(fd, "identificacion", 20).replace(/[^\dA-Za-z]/g, "").toUpperCase();
+  const q = `${base}?nombre=${encodeURIComponent(nombre)}&email=${encodeURIComponent(email)}&celular=${encodeURIComponent(celular)}&identificacion=${encodeURIComponent(identificacion)}`;
   if (nombre.length < 2) volver(q, { error: "Escribe tu nombre." });
   if (!auth.emailValido(email)) volver(q, { error: "Revisa tu correo." });
   if (celular.replace(/\D/g, "").length < 7) volver(q, { error: "Revisa tu celular." });
+  if (identificacion.length < 5) volver(q, { error: "Escribe tu número de identificación." });
   if (fd.get("acepta") !== "on") volver(q, { error: "Debes aceptar la política de datos para registrarte." });
   const previo = (await db.filtrar("registros", { evento_id: e.evento_id }, true)).find((r) => r.email === email);
-  if (previo) volver(`${base}/listo?r=${previo.registro_id}`, { ok: "Ya estabas registrado: este es tu QR." });
+  if (previo) volver(`${base}/listo?r=${previo.registro_id}`, { ok: "Ya tenías un registro para este evento: aquí está su estado." });
 
+  const precio = precioDe(e);
+  let monto = 0;
+  if (precio > 0) {
+    if (!pagosConfigurados()) volver(q, { error: "La venta de entradas aún no está habilitada. Escríbenos a pagos@tarimalibre.com." });
+    try { monto = await montoUnico(precio); } catch (err) { volver(q, { error: err instanceof Error ? err.message : "Intenta de nuevo." }); }
+  }
   const reg = await db.agregar("registros", {
-    codigo, evento_id: e.evento_id, promotor_id: inv.promotor_id, nombre, email, celular,
+    codigo, evento_id: e.evento_id, promotor_id: inv.promotor_id, nombre, email, celular, identificacion,
     acepta_politica: "SI", version_politica: POLITICA_VERSION,
+    estado_pago: precio > 0 ? "PENDIENTE" : "GRATIS", monto: monto ? String(monto) : "",
   });
+  if (precio > 0) {
+    const c = cuentaPago();
+    const enviado = await enviarInstruccionesPago({
+      para: email, nombre, evento: e.nombre, monto: m.pesos(monto), llave: c.llave, titular: c.titular, identificacion, correoPagos: c.correo,
+      enlace: enlaceRegistro(codigo, reg.registro_id),
+    });
+    await db.actualizar("registros", reg.registro_id, { email_enviado: enviado === "SI" ? "INSTRUCCIONES" : enviado });
+    volver(`${base}/listo?r=${reg.registro_id}`);
+  }
   const enviado = await enviarQr({
     para: email, nombre, evento: e.nombre, fecha: `${fechaLarga(e.fecha)} ${e.hora}`.trim(),
     lugar: e.espacio ? `${e.espacio.nombre}, ${e.espacio.barrio}` : "", beneficio: inv.beneficio,
