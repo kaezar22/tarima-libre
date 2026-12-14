@@ -100,33 +100,72 @@ Responde SOLO un objeto JSON con:
 - "observaciones": algo raro que notes (texto desalineado, cifras retocadas, captura incompleta), o ""
 No inventes datos que no se vean.`;
 
+/** Saca el primer objeto JSON de un texto (por si el modelo agrega texto o bloques de código). */
+function extraerJson(texto: string): Record<string, unknown> | null {
+  const t = (texto || "").trim();
+  if (!t) return null;
+  try { return JSON.parse(t); } catch { /* sigue */ }
+  const ini = t.indexOf("{"), fin = t.lastIndexOf("}");
+  if (ini >= 0 && fin > ini) { try { return JSON.parse(t.slice(ini, fin + 1)); } catch { /* sigue */ } }
+  return null;
+}
+
+async function llamarVision(clave: string, buf: Buffer, mime: string, modoJson: boolean) {
+  const r = await fetch("https://api.deepseek.com/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${clave}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: process.env.DEEPSEEK_VISION_MODEL || "deepseek-flash",
+      messages: [
+        { role: "system", content: PROMPT_COMPROBANTE },
+        { role: "user", content: [
+          { type: "text", text: "Lee este comprobante y responde solo el JSON." },
+          { type: "image_url", image_url: { url: `data:${mime};base64,${buf.toString("base64")}` } },
+        ] },
+      ],
+      ...(modoJson ? { response_format: { type: "json_object" } } : {}),
+      temperature: 0,
+      max_tokens: 4000, // los modelos que "piensan" gastan tokens antes de responder
+    }),
+    signal: AbortSignal.timeout(50_000),
+  });
+  if (!r.ok) return { error: `IA respondió ${r.status}: ${(await r.text()).slice(0, 120)}` };
+  const d = await r.json();
+  const ch = d.choices?.[0] ?? {};
+  const json = extraerJson(ch.message?.content ?? "") ?? extraerJson(ch.message?.reasoning_content ?? "");
+  return json ? { json } : { error: `respuesta vacía (fin: ${ch.finish_reason ?? "?"})` };
+}
+
 export async function leerConIA(buf: Buffer, mime = "image/jpeg"): Promise<Lectura> {
   const clave = process.env.DEEPSEEK_API_KEY;
   if (!clave) return { error: "IA sin configurar" };
   try {
-    const r = await fetch("https://api.deepseek.com/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${clave}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: process.env.DEEPSEEK_VISION_MODEL || "deepseek-flash",
-        messages: [
-          { role: "system", content: PROMPT_COMPROBANTE },
-          { role: "user", content: [
-            { type: "text", text: "Lee este comprobante." },
-            { type: "image_url", image_url: { url: `data:${mime};base64,${buf.toString("base64")}` } },
-          ] },
-        ],
-        response_format: { type: "json_object" }, temperature: 0, max_tokens: 400,
-      }),
-      signal: AbortSignal.timeout(45_000),
-    });
-    if (!r.ok) return { error: `IA respondió ${r.status}` };
-    const d = JSON.parse((await r.json()).choices[0].message.content);
-    const monto = d.monto == null ? null : Math.round(Number(String(d.monto).replace(/[^\d.]/g, "")));
-    return { ...d, monto: Number.isFinite(monto) ? monto : null };
+    let res = await llamarVision(clave, buf, mime, true);
+    if (!("json" in res)) res = await llamarVision(clave, buf, mime, false); // segundo intento sin modo JSON
+    if (!("json" in res) || !res.json) return { error: res.error };
+    const d = res.json as Omit<Lectura, "monto"> & { monto?: unknown };
+    const crudo = d.monto == null ? "" : String(d.monto).trim();
+    const directo = Number(crudo);
+    const monto = !crudo ? null : Number.isFinite(directo) ? Math.round(directo) : (montosEn(crudo)[0] ?? null);
+    return { ...d, monto: monto && monto > 0 ? monto : null };
   } catch (e) {
     return { error: e instanceof Error ? e.message.slice(0, 120) : "No se pudo leer" };
   }
+}
+
+/** Vuelve a leer con IA un comprobante ya guardado (para los que fallaron). */
+export async function releer(reg: Fila) {
+  let buf: Buffer | null = null;
+  if (reg.comprobante?.startsWith("cld:")) {
+    const url = urlComprobante(reg.comprobante);
+    if (url) { const r = await fetch(url); if (r.ok) buf = Buffer.from(await r.arrayBuffer()); }
+  } else buf = await leerComprobanteLocal(reg.comprobante ?? "");
+  if (!buf) throw new Error("No se encontró el archivo del comprobante.");
+  const lectura = await leerConIA(buf, "image/jpeg");
+  const alertas = await alertasPara(reg, lectura);
+  await db.actualizar("registros", reg.registro_id, {
+    lectura_ia: JSON.stringify(lectura), alertas_pago: alertas.join(" | "), referencia_pago: (lectura.referencia || "").trim(),
+  });
 }
 
 /** Avisos para quien revisa, comparando lo leído con lo esperado. */

@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import * as auth from "@/lib/auth";
 import * as db from "@/lib/db";
 import * as m from "@/lib/modelo";
-import { aprobar, conciliar, listoParaAprobar, rechazar } from "@/lib/pagos";
+import { aprobar, conciliar, listoParaAprobar, rechazar, releer } from "@/lib/pagos";
 import { asignarCorreo, revisarBuzon } from "@/lib/buzon";
 import { enlaceRegistro } from "@/lib/correo";
 import { txt, volver } from "./util";
@@ -82,4 +82,13 @@ export async function asignarCorreoManual(fd: FormData) {
   }
   revalidatePath("/admin/pagos");
   volver("/admin/pagos", { ok: `Comprobante asignado a ${cands[0].nombre}. Ya está en revisión.` });
+}
+
+export async function releerComprobante(fd: FormData) {
+  await auth.exigir("admin");
+  const r = await db.obtener("registros", txt(fd, "registro_id", 40), true);
+  if (!r) volver("/admin/pagos", { error: "Registro no encontrado." });
+  try { await releer(r); } catch (e) { volver("/admin/pagos", { error: e instanceof Error ? e.message : "No se pudo leer." }); }
+  revalidatePath("/admin/pagos");
+  volver("/admin/pagos", { ok: `Comprobante de ${r.nombre} leído de nuevo.` });
 }

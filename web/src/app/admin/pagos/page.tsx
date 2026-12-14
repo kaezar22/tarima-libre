@@ -6,7 +6,7 @@ import { cuentaPago, listoParaAprobar, pagosConfigurados, type Lectura } from "@
 import { buzonConfigurado } from "@/lib/buzon";
 import { ESTADOS_PAGO, type Fila } from "@/lib/config";
 import { fechaCorta } from "@/lib/fechas";
-import { aprobarListos, aprobarPago, asignarCorreoManual, conciliarArchivo, rechazarPago, revisarCorreos } from "../../acciones/pagos";
+import { aprobarListos, aprobarPago, asignarCorreoManual, conciliarArchivo, rechazarPago, releerComprobante, revisarCorreos } from "../../acciones/pagos";
 import { BotonEnviar } from "@/components/BotonEnviar";
 import { Mensajes, type SP } from "@/components/Mensajes";
 
@@ -107,6 +107,7 @@ export default async function Pagos({ searchParams }: { searchParams: SP }) {
                 <dt className="text-gris">Medio</dt><dd className="m-0">{l.medio || "—"}</dd>
               </dl>
               {alertas.length > 0 && <ul className="m-0 flex flex-col gap-1 rounded-xl bg-[#FBE3DC] p-3 pl-7 text-sm text-[#9A2B0C]">{alertas.map((a) => <li key={a}>{a}</li>)}</ul>}
+              {l.error && <form action={releerComprobante}><input type="hidden" name="registro_id" value={r.registro_id} /><BotonEnviar className="btn btn-chico btn-borde w-full" pendiente="Leyendo…">Volver a leer con IA</BotonEnviar></form>}
               <p className="m-0 text-xs text-gris">La IA solo ayuda a leer. Antes de aprobar, confirma que el dinero llegó a la cuenta.</p>
               <form action={aprobarPago}><input type="hidden" name="registro_id" value={r.registro_id} /><BotonEnviar pendiente="Aprobando…">Aprobar y enviar QR</BotonEnviar></form>
               <form action={rechazarPago} className="flex gap-2">
