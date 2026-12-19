@@ -40,7 +40,7 @@ export default async function Publicar({ searchParams }: { searchParams: SP }) {
       <section className="flex flex-col gap-2 px-4 pt-6">
         <h1 className="titulo m-0 text-4xl">Publicar evento</h1>
         <p className="m-0 text-[15px] text-concreto">
-          Publica con al menos {DIAS_MIN_PUBLICAR} días de anticipación. Los promotores podrán inscribirse hasta {DIAS_CIERRE_INSCRIPCION} días antes del evento y vender con su código.
+          {DIAS_MIN_PUBLICAR > 0 && `Publica con al menos ${DIAS_MIN_PUBLICAR} días de anticipación. `}Los promotores podrán inscribirse {DIAS_CIERRE_INSCRIPCION > 0 ? `hasta ${DIAS_CIERRE_INSCRIPCION} días antes del evento` : "hasta el día del evento"} y vender con su código.
         </p>
       </section>
       <form action={publicar} className="flex flex-col gap-4 px-4 pt-4">

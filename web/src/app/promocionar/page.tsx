@@ -29,7 +29,7 @@ export default async function Promocionar({ searchParams }: { searchParams: SP }
       <Mensajes sp={sp} />
       <section className="flex flex-col gap-2 px-4 pt-6">
         <h1 className="titulo m-0 text-4xl">Eventos para promocionar</h1>
-        <p className="m-0 text-[15px] text-concreto">Revisa la comisión, inscríbete y recibe tu código. Cada entrada que compren tus seguidores con tu código queda a tu nombre. Las inscripciones cierran {DIAS_CIERRE_INSCRIPCION} días antes de cada evento.</p>
+        <p className="m-0 text-[15px] text-concreto">Revisa la comisión, inscríbete y recibe tu código. Cada entrada que compren tus seguidores con tu código queda a tu nombre. {DIAS_CIERRE_INSCRIPCION > 0 && `Las inscripciones cierran ${DIAS_CIERRE_INSCRIPCION} días antes de cada evento.`}</p>
         {u.rol === "promotor" && !yo && <p className="m-0 rounded-xl bg-naranja-suave p-4">Antes de inscribirte, <Link href="/perfil">completa tu perfil</Link>.</p>}
       </section>
 

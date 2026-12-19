@@ -154,8 +154,10 @@ export const PIN_LARGO = 6;            // PIN de las cuentas antiguas (siguen fu
 export const CLAVE_MIN = 8;            // contraseña de las cuentas nuevas
 // Reglas de la guía
 export const COMISION_PLATAFORMA = 10; // % de cada entrada que retiene Tarima Libre
-export const DIAS_MIN_PUBLICAR = 15;   // el evento se publica con al menos 15 días de anticipación
-export const DIAS_CIERRE_INSCRIPCION = 10; // los promotores se inscriben hasta 10 días antes
+// MODO PRUEBA (2026-12-19): en 0 para poder probar con eventos cercanos.
+// Valores de la guía: 15 y 10. Volver a ponerlos antes de abrir al público.
+export const DIAS_MIN_PUBLICAR = 0;   // guía: el evento se publica con al menos 15 días de anticipación
+export const DIAS_CIERRE_INSCRIPCION = 0; // guía: los promotores se inscriben hasta 10 días antes
 export const HORAS_LISTA_FINAL = 2;    // lista final de compradores al productor 2 h antes
 export const PIN_MAX_INTENTOS = 5;
 export const PIN_BLOQUEO_MINUTOS = 15;

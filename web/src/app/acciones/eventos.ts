@@ -116,7 +116,7 @@ export async function publicar(fd: FormData) {
   const minimo = sumarDias(hoy(), DIAS_MIN_PUBLICAR);
   if (nombre.length < 3) volver(ir, { error: "Ponle un nombre al evento." });
   if (descripcion.length < 20) volver(ir, { error: "Describe el evento (mínimo 20 caracteres)." });
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha < minimo) volver(ir, { error: `Los eventos se publican con al menos ${DIAS_MIN_PUBLICAR} días de anticipación (desde el ${minimo}).` });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha < minimo) volver(ir, { error: DIAS_MIN_PUBLICAR > 0 ? `Los eventos se publican con al menos ${DIAS_MIN_PUBLICAR} días de anticipación (desde el ${minimo}).` : "La fecha del evento no puede ser anterior a hoy." });
   if (!/^\d{2}:\d{2}$/.test(hora)) volver(ir, { error: "Escribe la hora de inicio." });
   if (capacidad < 1) volver(ir, { error: "Escribe la capacidad del lugar." });
   if (comision + COMISION_PLATAFORMA > 100) volver(ir, { error: "La comisión del promotor es demasiado alta." });
