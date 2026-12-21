@@ -4,6 +4,7 @@ import * as auth from "@/lib/auth";
 import * as db from "@/lib/db";
 import { cargarDemo } from "@/lib/demo";
 import { PIN_BLOQUEO_MINUTOS, POLITICA_VERSION, PRODUCTORA } from "@/lib/config";
+import { enviarVerificacion } from "@/lib/correo";
 import { txt, volver } from "./util";
 
 export async function ingresar(fd: FormData) {
@@ -13,11 +14,11 @@ export async function ingresar(fd: FormData) {
   const q = `/ingresar?email=${encodeURIComponent(email)}`;
   if (estado === "OK" && u) {
     await auth.iniciarSesion(u.usuario_id);
-    const inicio = u.rol === "espacio" ? "/mi-espacio" : u.rol === "admin" ? "/admin" : "/promocionar";
-    redirect(destino.startsWith("/") && !destino.startsWith("//") ? destino : inicio);
+    redirect(destino.startsWith("/") && !destino.startsWith("//") ? destino : auth.inicioDe(u));
   }
   if (estado === "BLOQUEADO") volver(q, { error: `Demasiados intentos. La cuenta quedó bloqueada ${PIN_BLOQUEO_MINUTOS} minutos.` });
   if (estado === "PENDIENTE") volver(q, { error: "Tu solicitud aún no ha sido aprobada. Te avisaremos cuando esté activa." });
+  if (estado === "SIN_VERIFICAR") volver(`/cuenta/correo-enviado?email=${encodeURIComponent(email)}`, { error: "Primero confirma tu correo con el enlace que te enviamos." });
   if (estado === "INACTIVO") volver(q, { error: "Esta cuenta está desactivada. Escríbenos a hello@tarimalibre.com." });
   volver(q, { error: "Correo o contraseña incorrectos." });
 }
@@ -42,15 +43,23 @@ export async function solicitar(fd: FormData) {
   const e = auth.validarClaveNueva(pin, pin2);
   if (e) volver(q, { error: e });
   if (fd.get("acepta") !== "on") volver(q, { error: "Debes aceptar la política de datos." });
-  if (await auth.buscarPorEmail(email)) volver(q, { error: "Ya existe una cuenta con ese correo." });
-  const u = await auth.crearUsuario({ rol, nombre, email, pin, celular, estado: "PENDIENTE", acepta_politica: "SI", version_politica: POLITICA_VERSION });
+  const existe = await auth.buscarPorEmail(email);
+  if (existe?.estado === "SIN_VERIFICAR") {
+    await enviarVerificacion({ para: existe.email, nombre: existe.nombre, token: auth.crearEnlace("verificar", existe, 48) });
+    volver(`/cuenta/correo-enviado?email=${encodeURIComponent(existe.email)}`, { ok: "Ya habías empezado el registro: te reenviamos el correo de confirmación." });
+  }
+  if (existe) volver(q, { error: "Ya existe una cuenta con ese correo. Ingresa o recupera tu contraseña." });
+  const u = await auth.crearUsuario({ rol, nombre, email, pin, celular, estado: "SIN_VERIFICAR", acepta_politica: "SI", version_politica: POLITICA_VERSION });
   if (rol === "espacio") {
     await db.agregar("espacios", {
       usuario_id: u.usuario_id, nombre: establecimiento, representante: nombre, cedula_representante: cedula,
       tipo: sinLocal ? PRODUCTORA : "", ciudad: "Bogotá", verificado: "NO", fotos: "",
     });
   }
-  volver(`/solicitar?rol=${rol}`, { ok: "¡Listo! Recibimos tu solicitud. Cuando la aprobemos podrás ingresar con tu correo y contraseña." });
+  const env = await enviarVerificacion({ para: u.email, nombre: u.nombre, token: auth.crearEnlace("verificar", u, 48) });
+  volver(`/cuenta/correo-enviado?email=${encodeURIComponent(u.email)}`, env === "ERROR"
+    ? { error: "Creamos tu cuenta, pero no pudimos enviar el correo. Pulsa “Reenviar correo”." }
+    : { ok: "¡Cuenta creada! Te enviamos un correo para confirmarla." });
 }
 
 export async function configurar(fd: FormData) {

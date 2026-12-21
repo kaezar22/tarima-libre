@@ -64,7 +64,7 @@ export async function cambiarPin(usuarioId: string, pin: string) {
   await db.actualizar("usuarios", usuarioId, { pin_hash: hash, pin_salt: salt, intentos_fallidos: "0", bloqueado_hasta: "" });
 }
 
-export type ResultadoIngreso = "OK" | "NO_EXISTE" | "PIN_INCORRECTO" | "BLOQUEADO" | "PENDIENTE" | "INACTIVO";
+export type ResultadoIngreso = "OK" | "NO_EXISTE" | "PIN_INCORRECTO" | "BLOQUEADO" | "PENDIENTE" | "SIN_VERIFICAR" | "INACTIVO";
 
 export async function verificar(email: string, pin: string): Promise<{ estado: ResultadoIngreso; u?: Fila }> {
   const u = await buscarPorEmail(email);
@@ -88,6 +88,7 @@ export async function verificar(email: string, pin: string): Promise<{ estado: R
     return { estado: "PIN_INCORRECTO", u };
   }
   if (u.estado === "PENDIENTE") return { estado: "PENDIENTE", u };
+  if (u.estado === "SIN_VERIFICAR") return { estado: "SIN_VERIFICAR", u };
   if (u.estado !== "ACTIVO") return { estado: "INACTIVO", u };
   await db.actualizar("usuarios", u.usuario_id, { intentos_fallidos: "0", bloqueado_hasta: "", ultimo_ingreso: ahora() });
   return { estado: "OK", u };
@@ -137,3 +138,28 @@ export async function exigir(...roles: Rol[]): Promise<Fila> {
   if (roles.length && !roles.includes(u.rol as Rol)) redirect("/");
   return u;
 }
+
+// ---------------------------------------------------------------------------
+// Enlaces por correo: confirmar la cuenta y restablecer la contraseña
+// ---------------------------------------------------------------------------
+type TipoEnlace = "verificar" | "clave";
+// La huella ata el enlace al estado actual: el de contraseña deja de servir apenas se cambia la clave.
+const huella = (tipo: TipoEnlace, u: Fila) => (tipo === "clave" ? `${u.pin_hash}` : `${u.email}`.toLowerCase());
+
+export function crearEnlace(tipo: TipoEnlace, u: Fila, horas: number) {
+  const datos = `${tipo}.${u.usuario_id}.${Date.now() + horas * 3600_000}`;
+  return `${datos}.${firmar(`${datos}.${huella(tipo, u)}`)}`;
+}
+
+/** Devuelve el usuario si el enlace es válido, no venció y no se usó (en el caso de contraseña). */
+export async function leerEnlace(tipo: TipoEnlace, token: string): Promise<Fila | null> {
+  const [t, id, exp, firma] = (token || "").split(".");
+  if (t !== tipo || !id || !exp || !firma || Number(exp) < Date.now()) return null;
+  const u = await db.obtener("usuarios", id, true);
+  if (!u) return null;
+  const esperada = firmar(`${t}.${id}.${exp}.${huella(tipo, u)}`);
+  if (firma.length !== esperada.length || !crypto.timingSafeEqual(Buffer.from(firma), Buffer.from(esperada))) return null;
+  return u;
+}
+
+export const inicioDe = (u: Fila) => (u.rol === "espacio" ? "/mi-espacio" : u.rol === "admin" ? "/admin" : "/promocionar");

@@ -7,8 +7,12 @@ export const correoConfigurado = () => !!(process.env.SMTP_HOST && process.env.S
 const escapar = (s: string) => (s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const base = () => (process.env.NEXT_PUBLIC_BASE_URL || "https://tarimalibre.com").replace(/\/+$/, "");
 
-async function enviar(para: string, asunto: string, html: string, adjuntos: { filename: string; content: Buffer; cid?: string }[] = []) {
-  if (!correoConfigurado()) return "NO_CONFIGURADO";
+export async function enviar(para: string, asunto: string, html: string, adjuntos: { filename: string; content: Buffer; cid?: string }[] = []) {
+  if (!correoConfigurado()) {
+    // Sin SMTP (desarrollo): deja el enlace en la consola para poder probar
+    if (process.env.NODE_ENV !== "production") console.log(`[correo sin enviar] ${para} · ${asunto}\n${html.match(/href="([^"]+)"/)?.[1] ?? ""}`);
+    return "NO_CONFIGURADO";
+  }
   const port = Number(process.env.SMTP_PORT || 465);
   const t = nodemailer.createTransport({
     host: process.env.SMTP_HOST, port, secure: port === 465,
@@ -80,4 +84,30 @@ export async function enviarExtracto(d: { para: string; nombre: string; periodo:
       <tr><td style="padding:8px 0"><b>Total a transferir</b></td><td style="padding:8px 0;text-align:right"><b>${escapar(d.total)}</b></td></tr>
     </table>
     <p>Lo transferimos a la llave <b>${escapar(d.llave || "pendiente: regístrala en tu perfil")}</b>.</p>`);
+}
+
+const boton = (url: string, texto: string) =>
+  `<p style="margin:24px 0"><a href="${url}" style="background:#EC6A24;color:#141414;padding:14px 22px;border-radius:12px;font-weight:bold;text-decoration:none;display:inline-block">${texto}</a></p>
+   <p style="color:#666;font-size:12px">Si el botón no funciona, copia este enlace en el navegador:<br>${url}</p>`;
+
+export async function enviarVerificacion(d: { para: string; nombre: string; token: string }) {
+  const url = `${base()}/cuenta/confirmar?t=${encodeURIComponent(d.token)}`;
+  return enviar(d.para, "Confirma tu correo en Tarima Libre", `
+    <h2 style="margin:0 0 8px">Hola ${escapar(d.nombre)}, bienvenido a Tarima Libre</h2>
+    <p>Confirma que este correo es tuyo para activar tu cuenta.</p>
+    ${boton(url, "Confirmar mi correo")}
+    <p style="color:#666;font-size:13px">El enlace vence en 48 horas. Si no creaste esta cuenta, ignora este mensaje.</p>`);
+}
+
+export async function enviarRecuperacion(d: { para: string; nombre: string; token: string }) {
+  const url = `${base()}/cuenta/nueva-clave?t=${encodeURIComponent(d.token)}`;
+  return enviar(d.para, "Restablece tu contraseña de Tarima Libre", `
+    <h2 style="margin:0 0 8px">Hola ${escapar(d.nombre)}</h2>
+    <p>Recibimos una solicitud para cambiar la contraseña de tu cuenta.</p>
+    ${boton(url, "Crear una nueva contraseña")}
+    <p style="color:#666;font-size:13px">El enlace vence en 1 hora y sirve una sola vez. Si no lo pediste, ignora este mensaje: tu contraseña sigue igual.</p>`);
+}
+
+export async function avisarAdmins(d: { para: string[]; asunto: string; html: string }) {
+  for (const p of d.para) await enviar(p, d.asunto, d.html);
 }

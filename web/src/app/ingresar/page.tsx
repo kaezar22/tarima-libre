@@ -28,7 +28,7 @@ export default async function Ingresar({ searchParams }: { searchParams: SP }) {
           <BotonEnviar pendiente="Verificando…">Ingresar</BotonEnviar>
         </form>
         <p className="m-0 text-gris">¿No tienes cuenta? <Link href="/solicitar">Crea tu cuenta</Link>.</p>
-        <p className="m-0 text-sm text-gris">¿Olvidaste tu contraseña? Escríbenos a <a href="mailto:hello@tarimalibre.com">hello@tarimalibre.com</a>.</p>
+        <p className="m-0 text-sm text-gris"><Link href={`/cuenta/recuperar${sp.email ? `?email=${encodeURIComponent(sp.email)}` : ""}`}>¿Olvidaste tu contraseña?</Link></p>
       </section>
     </>
   );

@@ -21,8 +21,8 @@ export default async function Solicitar({ searchParams }: { searchParams: SP }) 
           ))}
         </nav>
         <p className="m-0 text-concreto">{rol === "espacio"
-          ? "Publica tus eventos, recibe promotores que los difunden y vende las entradas con Tarima Libre. Revisamos cada cuenta antes de activarla."
-          : "Inscríbete a eventos, comparte tu código y gana una comisión por cada entrada vendida. Revisamos cada cuenta antes de activarla."}</p>
+          ? "Publica tus eventos, recibe promotores que los difunden y vende las entradas con Tarima Libre. Al crear la cuenta te enviamos un correo para confirmarla; antes de publicar verificamos tus datos."
+          : "Inscríbete a eventos, comparte tu código y gana una comisión por cada entrada vendida. Te enviaremos un correo para confirmar tu cuenta."}</p>
         {!sp.ok && (
           <form action={solicitar} className="flex flex-col gap-4">
             <input type="hidden" name="rol" value={rol} />
@@ -49,7 +49,7 @@ export default async function Solicitar({ searchParams }: { searchParams: SP }) 
                 <input name="pin2" type="password" minLength={CLAVE_MIN} maxLength={100} autoComplete="new-password" required className="campo font-normal" /></label>
             </div>
             <p className="-mt-2 m-0 text-sm text-gris">Mínimo {CLAVE_MIN} caracteres. Mezcla letras y números.</p>
-            {rol === "espacio" && <p className="m-0 text-sm text-gris">Después de aprobar tu cuenta completas las fotos del lugar, la descripción y tu llave de pago.</p>}
+            {rol === "espacio" && <p className="m-0 text-sm text-gris">Después de confirmar tu correo completas las fotos del lugar, la descripción y tu llave de pago.</p>}
             <label className="flex items-start gap-3 text-[15px]">
               <input type="checkbox" name="acepta" required className="mt-1 h-5 w-5 accent-[#EC6A24]" />
               <span>Acepto la <Link href="/privacidad" target="_blank">política de tratamiento de datos personales</Link>.</span>
